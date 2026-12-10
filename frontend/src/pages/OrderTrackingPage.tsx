@@ -218,7 +218,7 @@ function UuidForm({ onSubmit }: { onSubmit: (uuid: string) => void }) {
 export default function OrderTrackingPage() {
   const { uuid }      = useParams<{ uuid: string }>();
   const navigate      = useNavigate();
-  const { t }         = useTranslation();
+ 
 
   const [order, setOrder]     = useState<ApiOrder | null>(null);
   const [loading, setLoading] = useState(false);

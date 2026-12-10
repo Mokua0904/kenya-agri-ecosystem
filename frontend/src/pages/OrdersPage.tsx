@@ -201,8 +201,8 @@ function OrderCard({
               </span>
               <span style={{
                 fontSize: '11px', padding: '2px 8px', borderRadius: '12px',
-                background: order.payment.status === 'PAID' || order.payment.status === 'SUCCESS' ? '#dcfce7' : '#fef9c3',
-                color: order.payment.status === 'PAID' || order.payment.status === 'SUCCESS' ? '#166534' : '#854d0e',
+                background: order.payment.status === 'SUCCESS' || order.payment.status === 'SUCCESS' ? '#dcfce7' : '#fef9c3',
+                color: order.payment.status === 'SUCCESS' || order.payment.status === 'SUCCESS' ? '#166534' : '#854d0e',
                 fontWeight: 600,
               }}>
                 {order.payment.status}

@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Search, Filter, MapPin, Star, CheckCircle2, Users,
+
   ChevronDown, Leaf, Package, Globe,
   TrendingUp, ArrowRight, Loader2, ChevronLeft, ChevronRight,
   RotateCcw
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+
 
 export default function Marketplace() {
-  const { t } = useTranslation();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('price-low');

@@ -2,10 +2,6 @@ import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import ReviewSection from '../components/ReviewSection';
 import {
-  Star, MapPin, CheckCircle2, Users, Leaf, Bug, Microscope,
-  Droplets, Shield, CreditCard, Truck, Globe,
-  ArrowLeft, MessageSquare, Calendar, Package, TrendingUp,
-  ChevronRight, Download, Phone, Loader2, ShoppingCart, Plus, Minus, FileCheck
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';

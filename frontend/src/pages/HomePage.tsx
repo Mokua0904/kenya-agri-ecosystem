@@ -4,13 +4,13 @@ import {
   Sprout, Bug, TrendingUp, Shield, ChevronRight,
   Leaf, BarChart3, Users,
   ArrowRight, CheckCircle2, Globe,
-  Mic, Play, ChevronDown, Wheat, ScanLine, Lock,
+ 
   FileCheck, Target, Truck, BookOpen, Microscope, Building2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 // Replaced with generic farm images (you can swap these with Kenyan farm photos later)
-const HERO_IMG = 'https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=1920&q=80';
+
 const HARVEST_IMG = 'https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=800&q=80';
 
 const modulesData = [

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+
 import {
   Leaf, Bug, TrendingUp, Bell,
   Sun, Plus,
@@ -7,7 +7,7 @@ import {
   ShoppingCart, CreditCard,
   Mic, Settings, User, Upload, BookOpen, Camera, Sparkles,
   Search, ExternalLink, AlertCircle, CheckCircle2, X,
-  Edit, Trash2, Loader2, Package, Clock, UploadCloud, Globe
+  
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSoilAnalysis, getDiseaseAnalysis, getWeatherTasks, WeatherTaskDay, getSchemeEligibilityAnalysis } from '../utils/gemini';
@@ -245,15 +245,7 @@ export default function FarmerDashboard() {
     }
   };
 
-  const handleUpdateOrderStatus = async (orderId: number, status: OrderStatus) => {
-    try {
-      await ordersApi.updateStatus(orderId, status);
-      fetchMarketData();
-    } catch (err) {
-      console.error('Failed to update order status:', err);
-      alert('Failed to update status.');
-    }
-  };
+  
 
   useEffect(() => {
     const fetchSchemes = async () => {

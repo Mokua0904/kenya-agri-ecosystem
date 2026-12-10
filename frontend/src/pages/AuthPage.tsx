@@ -89,6 +89,7 @@ export default function AuthPage() {
         farmer: '/dashboard/farmer',
         buyer: '/dashboard/buyer',
         seller: '/dashboard/seller',
+        importer: '/dashboard/buyer',
       };
       navigate(dashboardMap[existingRole], { replace: true });
     }
