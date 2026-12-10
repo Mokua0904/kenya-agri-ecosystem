@@ -28,9 +28,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [adding, setAdding] = useState<number | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
 
-  // Buyers and Farmers can have a cart
+  // Buyers, Farmers (buying from others), and Importers can have a cart
   const buyerId: number | null =
-    isAuthenticated && (role === 'buyer' || role === 'farmer') && user && typeof user.user_id === 'number' ? user.user_id : null;
+    isAuthenticated && 
+    (role === 'buyer' || role === 'farmer' || role === 'importer') && 
+    user && 
+    typeof user.user_id === 'number' ? user.user_id : null;
 
   const fetchCart = useCallback(async () => {
     if (!buyerId) { setItems([]); return; }
@@ -38,8 +41,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const data = await cartApi.getCart(buyerId);
       setItems(data);
+      // Optional: Save to localStorage here for offline cart access
     } catch (err) {
-      console.error('Failed to fetch cart:', err);
+      console.warn('Failed to fetch cart (possible offline mode):', err);
     } finally {
       setLoading(false);
     }
@@ -51,11 +55,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = async (product_id: number, quantity = 1) => {
     if (!buyerId) throw new Error('You must be logged in to add items to the cart.');
+    
     setAdding(product_id);
     try {
+      // quantity can be a decimal for B2B bulk orders (e.g., 2.5 Tonnes)
       const payload: AddToCartPayload = { product_id, quantity, buyer_id: buyerId };
       const newItem = await cartApi.addItem(payload);
-      // If item already exists for this product, replace it; otherwise append
+      
       setItems((prev) => {
         const exists = prev.findIndex((i) => i.product_id === product_id);
         if (exists >= 0) {
@@ -65,6 +71,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
         return [...prev, newItem];
       });
+    } catch (err) {
+      console.error('Failed to add item to cart:', err);
+      throw err; // Re-throw so the UI component can show a toast/alert
     } finally {
       setAdding(null);
     }
@@ -75,6 +84,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       await cartApi.removeItem(cart_item_id);
       setItems((prev) => prev.filter((i) => i.cart_item_id !== cart_item_id));
+    } catch (err) {
+      console.error('Failed to remove item from cart:', err);
+      throw err;
     } finally {
       setRemoving(null);
     }
@@ -92,6 +104,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const itemCount = items.length;
 
+  // Calculate total using the new currency-aware API strings
   const totalAmount = items.reduce((sum, item) => {
     const price = parseFloat(item.product.price_per_unit) || 0;
     const qty   = parseFloat(item.quantity) || 0;

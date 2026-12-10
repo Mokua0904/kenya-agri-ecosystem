@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from sqlalchemy import func
 from typing import Dict, List
 from ...db.database import get_db
@@ -9,8 +10,8 @@ from .. import deps
 router = APIRouter()
 
 @router.get("/farmer/dashboard")
-def get_farmer_dashboard(
-    db: Session = Depends(get_db),
+async def get_farmer_dashboard(
+    db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(deps.RoleChecker([models.UserRole.FARMER, models.UserRole.VENDOR]))
 ):
     """
@@ -19,26 +20,37 @@ def get_farmer_dashboard(
     farmer_id = current_user.user_id
     
     # 1. Total Revenue
-    total_revenue = db.query(func.sum(models.OrderItem.price_at_purchase * models.OrderItem.quantity))\
-        .filter(models.OrderItem.seller_id == farmer_id).scalar() or 0
+    # ASYNC UPGRADE: Modern SQLAlchemy 2.0 syntax
+    rev_result = await db.execute(
+        select(func.sum(models.OrderItem.price_at_purchase * models.OrderItem.quantity))
+        .filter(models.OrderItem.seller_id == farmer_id)
+    )
+    total_revenue = rev_result.scalar() or 0
     
     # 2. Total Orders Sold
-    total_orders = db.query(func.count(models.OrderItem.order_item_id))\
-        .filter(models.OrderItem.seller_id == farmer_id).scalar() or 0
+    orders_result = await db.execute(
+        select(func.count(models.OrderItem.order_item_id))
+        .filter(models.OrderItem.seller_id == farmer_id)
+    )
+    total_orders = orders_result.scalar() or 0
     
     # 3. Top Selling Products
-    top_products = db.query(
-        models.Product.name, 
-        func.sum(models.OrderItem.quantity).label("total_sold")
-    ).join(models.OrderItem)\
-     .filter(models.OrderItem.seller_id == farmer_id)\
-     .group_by(models.Product.product_id)\
-     .order_by(func.sum(models.OrderItem.quantity).desc())\
-     .limit(5).all()
+    top_products_result = await db.execute(
+        select(models.Product.name, func.sum(models.OrderItem.quantity).label("total_sold"))
+        .join(models.OrderItem)
+        .filter(models.OrderItem.seller_id == farmer_id)
+        .group_by(models.Product.product_id)
+        .order_by(func.sum(models.OrderItem.quantity).desc())
+        .limit(5)
+    )
+    top_products = top_products_result.all()
     
     # 4. Low Stock Alerts (quantity < 10)
-    low_stock_products = db.query(models.Product)\
-        .filter(models.Product.seller_id == farmer_id, models.Product.stock_quantity < 10).all()
+    low_stock_result = await db.execute(
+        select(models.Product)
+        .filter(models.Product.seller_id == farmer_id, models.Product.stock_quantity < 10)
+    )
+    low_stock_products = low_stock_result.scalars().all()
     
     return {
         "revenue": float(total_revenue),

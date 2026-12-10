@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { User, UserRole } from '../types';
+import { authApi } from '../utils/api';
 import {
   mockSendOtp,
   mockVerifyOtp,
@@ -12,19 +13,24 @@ const IS_MOCK = import.meta.env.VITE_MOCK_AUTH !== 'false';
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const API_URL = BASE_URL.endsWith('/api') ? BASE_URL : `${BASE_URL}/api`;
 
+// Maps backend enums back to frontend lowercase roles
+const mapBackendRole = (backendRole: string): UserRole => {
+  const role = backendRole.toLowerCase();
+  if (role === 'vendor') return 'seller';
+  if (role === 'importer') return 'importer';
+  if (role === 'farmer') return 'farmer';
+  return 'buyer';
+};
+
 export interface AuthContextType {
   user: User | null;
   token: string | null;
   role: UserRole | null;
   loading: boolean;
   isAuthenticated: boolean;
-  /** Step 1 of login: send OTP to phone */
   sendOtp: (phone: string) => Promise<void>;
-  /** Step 2 of login: verify OTP. Returns isNewUser and actualRole. */
-  verifyOtp: (phone: string, otp: string, role: UserRole) => Promise<{ isNewUser: boolean; actualRole: UserRole }>;
-  /** Update profile (name, location, crop_type, etc.) */
+  verifyOtp: (phone: string, otp: string, backendRole: string) => Promise<{ isNewUser: boolean; actualRole: UserRole }>;
   updateProfile: (data: Partial<User>) => Promise<void>;
-  /** Re-fetch the full profile from the API and sync context state */
   refreshProfile: () => Promise<void>;
   logout: () => void;
 }
@@ -52,27 +58,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (res.ok) {
             const data = await res.json();
             if (data && data.role) {
-              const rawRole = data.role.toLowerCase();
-              data.role = rawRole === 'vendor' ? 'seller' : (rawRole as UserRole);
+              data.role = mapBackendRole(data.role);
             }
             setUser(data);
+            localStorage.setItem('km_user', JSON.stringify(data));
           } else if (res.status === 401) {
-            // Token is truly expired/invalid — clear it
-            _clearToken();
+            _clearToken(); // Token expired
           } else {
-            // Transient server error (404, 500, etc.) — keep token, build minimal user
-            // so the user stays logged in. Profile will be re-fetched on next nav.
+            // Transient server error — keep user logged in via cache
             const cached = localStorage.getItem('km_user');
             if (cached) {
               try { setUser(JSON.parse(cached)); } catch { _clearToken(); }
             } else {
-              // No cached user — can't stay logged in, clear token
               _clearToken();
             }
           }
         }
       } catch {
-        // Network error — keep token, use cached user if available
+        // Network error (offline) — use cached user
         const cached = localStorage.getItem('km_user');
         if (cached) {
           try { setUser(JSON.parse(cached)); } catch { _clearToken(); }
@@ -109,53 +112,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       mockSendOtp(phone);
       return;
     }
-    await fetch(`${API_URL}/auth/send-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone }),
-    });
+    await authApi.sendOtp(phone);
   };
 
   // ── verifyOtp ────────────────────────────────────────────────────────────
   const verifyOtp = async (
     phone: string,
     otp: string,
-    role: UserRole
+    backendRole: string
   ): Promise<{ isNewUser: boolean; actualRole: UserRole }> => {
     if (IS_MOCK) {
-      const { token: t, isNewUser, user: u } = mockVerifyOtp(phone, otp, role);
+      // If using mock auth, map the uppercase backend role back to frontend role
+      const frontendRole = mapBackendRole(backendRole);
+      const { token: t, isNewUser, user: u } = mockVerifyOtp(phone, otp, frontendRole);
       _saveToken(t);
       _saveUser(u);
       return { isNewUser, actualRole: u.role };
     }
 
-    // Real backend — role passed as part of registration metadata
-    const res = await fetch(`${API_URL}/auth/verify-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, otp, role }),
-    });
-    if (!res.ok) throw new Error('Invalid OTP');
-
-    const data = await res.json();
+    // Call the centralized API
+    const data = await authApi.verifyOtp(phone, otp, undefined, backendRole);
     _saveToken(data.access_token);
 
-    // Determine actual role from OTP response (backend may return user_role)
-    let actualRole: UserRole = role;
-    if (data.role) {
-      const raw = (data.role as string).toLowerCase();
-      actualRole = (raw === 'vendor' ? 'seller' : raw) as UserRole;
-    } else if (data.user_role) {
-      const raw = (data.user_role as string).toLowerCase();
-      actualRole = (raw === 'vendor' ? 'seller' : raw) as UserRole;
-    }
+    // Map backend role (e.g. 'VENDOR') to frontend role (e.g. 'seller')
+    const actualRole = mapBackendRole(data.role);
 
-    // Build a minimal user so isAuthenticated = true immediately
-    // This prevents ProtectedRoute from bouncing back to /auth while
-    // the profile fetch is still in-flight or if it fails transiently.
+    // Build minimal user to immediately authenticate
     const minimalUser: User = {
-      user_id: typeof data.user_id === 'number' ? data.user_id : 0,
-      full_name: data.full_name ?? '',
+      user_id: data.user_id,
+      full_name: data.full_name || 'New Farmer',
       phone_number: phone,
       role: actualRole,
       is_verified: true,
@@ -163,7 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     _saveUser(minimalUser);
 
-    // Try to enrich with full profile — non-blocking, best-effort
+    // Enrich with full profile (non-blocking)
     try {
       const profileRes = await fetch(`${API_URL}/user/profile`, {
         headers: { Authorization: `Bearer ${data.access_token}` },
@@ -171,15 +156,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (profileRes.ok) {
         const profileData = await profileRes.json();
         if (profileData && profileData.role) {
-          const rawRole = (profileData.role as string).toLowerCase();
-          profileData.role = (rawRole === 'vendor' ? 'seller' : rawRole) as UserRole;
-          actualRole = profileData.role;
+          profileData.role = mapBackendRole(profileData.role);
         }
         _saveUser(profileData);
       }
-      // If profile fetch fails (404, 500, network), keep the minimal user — still logged in
     } catch {
-      // Silently ignore — minimal user already set above
+      // Keep minimal user if profile fetch fails
     }
 
     return { isNewUser: data.is_new_user ?? false, actualRole };
@@ -207,12 +189,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     const updatedUser = await res.json();
     if (updatedUser && updatedUser.role) {
-      const rawRole = (updatedUser.role as string).toLowerCase();
-      updatedUser.role = (rawRole === 'vendor' ? 'seller' : rawRole) as UserRole;
+      updatedUser.role = mapBackendRole(updatedUser.role);
     }
     _saveUser(updatedUser);
   };
-
 
   // ── refreshProfile ───────────────────────────────────────────────────────
   const refreshProfile = async (): Promise<void> => {
@@ -225,13 +205,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const data = await res.json();
         if (data && data.role) {
-          const rawRole = (data.role as string).toLowerCase();
-          data.role = (rawRole === 'vendor' ? 'seller' : rawRole) as UserRole;
+          data.role = mapBackendRole(data.role);
         }
         _saveUser(data);
       }
     } catch {
-      // Silently ignore — caller handles stale data gracefully
+      // Silently ignore
     }
   };
 

@@ -1,41 +1,71 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy import update
 from ..db import models
 from ..schemas import address
 
-def get_user_addresses(db: Session, user_id: int):
-    return db.query(models.Address).filter(models.Address.user_id == user_id).all()
+async def get_user_addresses(db: AsyncSession, user_id: int):
+    # ASYNC UPGRADE: Modern SQLAlchemy 2.0 query
+    result = await db.execute(
+        select(models.Address).filter(models.Address.user_id == user_id)
+    )
+    return result.scalars().all()
 
-def create_address(db: Session, address_in: address.AddressCreate):
+async def create_address(db: AsyncSession, address_in: address.AddressCreate):
     # If this is the default, unset other defaults for this user
     if address_in.is_default:
-        db.query(models.Address).filter(models.Address.user_id == address_in.user_id).update({"is_default": False})
+        # ASYNC UPGRADE: Modern SQLAlchemy 2.0 bulk update
+        await db.execute(
+            update(models.Address)
+            .filter(models.Address.user_id == address_in.user_id)
+            .values(is_default=False)
+        )
     
     db_address = models.Address(**address_in.model_dump())
     db.add(db_address)
-    db.commit()
-    db.refresh(db_address)
+    
+    # ASYNC UPGRADE: Await commit and refresh
+    await db.commit()
+    await db.refresh(db_address)
     return db_address
 
-def update_address(db: Session, address_id: int, address_in: address.AddressBase):
-    db_address = db.query(models.Address).filter(models.Address.address_id == address_id).first()
+async def update_address(db: AsyncSession, address_id: int, address_in: address.AddressBase):
+    # ASYNC UPGRADE: Fetch the address
+    result = await db.execute(
+        select(models.Address).filter(models.Address.address_id == address_id)
+    )
+    db_address = result.scalars().first()
+    
     if not db_address:
         return None
     
     # If this is being set as default, unset others for this user
     if address_in.is_default:
-        db.query(models.Address).filter(models.Address.user_id == db_address.user_id).update({"is_default": False})
+        # ASYNC UPGRADE: Modern SQLAlchemy 2.0 bulk update
+        await db.execute(
+            update(models.Address)
+            .filter(models.Address.user_id == db_address.user_id)
+            .values(is_default=False)
+        )
         
     update_data = address_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(db_address, field, value)
     
-    db.commit()
-    db.refresh(db_address)
+    # ASYNC UPGRADE: Await commit and refresh
+    await db.commit()
+    await db.refresh(db_address)
     return db_address
 
-def delete_address(db: Session, address_id: int):
-    db_address = db.query(models.Address).filter(models.Address.address_id == address_id).first()
+async def delete_address(db: AsyncSession, address_id: int):
+    # ASYNC UPGRADE: Fetch the address
+    result = await db.execute(
+        select(models.Address).filter(models.Address.address_id == address_id)
+    )
+    db_address = result.scalars().first()
+    
     if db_address:
-        db.delete(db_address)
-        db.commit()
+        # ASYNC UPGRADE: Await delete and commit
+        await db.delete(db_address)
+        await db.commit()
     return db_address

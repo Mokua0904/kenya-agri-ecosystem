@@ -4,6 +4,7 @@ import PaymentProcessor from '../components/Payment';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { ordersApi } from '../utils/api';
+import { Loader2, ArrowLeft, AlertCircle } from 'lucide-react';
 
 interface OrderDetails {
   id: number;
@@ -60,7 +61,7 @@ const PaymentPage: React.FC = () => {
           quantity: parseFloat(item.quantity as any) || 0,
           price: parseFloat(item.price_at_purchase as any) || 0,
         })),
-        farmer_name: undefined, // optional fallback or check
+        farmer_name: undefined, 
       };
       setOrderDetails(mappedDetails);
     } catch (err) {
@@ -78,13 +79,13 @@ const PaymentPage: React.FC = () => {
     // Show success notification
     const notification = document.createElement('div');
     notification.className =
-      'fixed top-4 right-4 bg-green-500 text-white px-6 py-4 rounded-lg shadow-lg z-50';
+      'fixed top-24 right-4 bg-sage text-white px-6 py-4 rounded-xl shadow-xl z-50 animate-slide-up';
     notification.innerHTML = `
       <div class="flex items-center gap-3">
         <span class="text-2xl">✓</span>
         <div>
-          <p class="font-semibold">Payment Successful!</p>
-          <p class="text-sm">Your order has been placed.</p>
+          <p class="font-bold font-heading">Payment Successful!</p>
+          <p class="text-sm text-white/80">Your order has been placed successfully.</p>
         </div>
       </div>
     `;
@@ -92,6 +93,7 @@ const PaymentPage: React.FC = () => {
 
     setTimeout(() => {
       notification.remove();
+      navigate('/orders'); // Redirect to orders page after success
     }, 3000);
   };
 
@@ -101,101 +103,99 @@ const PaymentPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-green-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 text-lg">Loading order details...</p>
-        </div>
+      <div className="min-h-screen bg-offwhite flex flex-col items-center justify-center text-muted gap-4">
+        <Loader2 className="w-10 h-10 animate-spin text-terracotta" />
+        <p className="text-lg font-medium">Loading secure checkout...</p>
       </div>
     );
   }
 
   if (error || !orderId) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full">
-          <div className="text-center">
-            <span className="text-6xl mb-4 block">❌</span>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Error</h2>
-            <p className="text-gray-600 mb-6">{error || 'Invalid order'}</p>
-            <button
-              onClick={() => navigate('/orders')}
-              className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
-            >
-              Go to Orders
-            </button>
+      <div className="min-h-screen bg-offwhite flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-sm border border-border p-8 max-w-md w-full text-center">
+          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8 text-danger" />
           </div>
+          <h2 className="font-heading text-2xl font-bold text-black mb-2">Payment Error</h2>
+          <p className="text-muted mb-6">{error || 'Invalid order'}</p>
+          <button
+            onClick={() => navigate('/orders')}
+            className="w-full bg-terracotta text-white px-6 py-3 rounded-xl font-semibold hover:bg-terracotta-dark transition-colors"
+          >
+            Return to Orders
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="container mx-auto px-4 max-w-4xl">
+    <div className="min-h-screen bg-offwhite py-12 pt-24">
+      <div className="max-w-[1000px] mx-auto px-4 md:px-8">
         {/* Back Button */}
         <button
           onClick={() => navigate(-1)}
-          className="mb-6 text-green-600 hover:text-green-700 flex items-center gap-2 font-medium transition-colors"
+          className="mb-8 text-muted hover:text-terracotta flex items-center gap-2 font-medium transition-colors"
         >
-          <span className="text-xl">←</span>
-          Back
+          <ArrowLeft className="w-4 h-4" />
+          Back to Cart
         </button>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-12 gap-6 lg:gap-8">
           {/* Order Summary - Left Column */}
-          <div className="md:col-span-1">
-            <div className="bg-white rounded-lg shadow p-6 sticky top-8">
-              <h3 className="font-bold text-lg mb-4 text-gray-800 border-b pb-2">
+          <div className="md:col-span-5">
+            <div className="bg-white rounded-2xl shadow-xs border border-border p-6 sticky top-28">
+              <h3 className="font-heading text-lg font-bold text-black mb-5 pb-3 border-b border-light">
                 Order Summary
               </h3>
 
-              <div className="space-y-3 mb-4">
+              <div className="space-y-3 mb-5">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Order ID:</span>
-                  <span className="font-semibold">#{orderId}</span>
+                  <span className="text-muted">Order ID:</span>
+                  <span className="font-semibold text-black">#{orderId}</span>
                 </div>
 
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Items:</span>
-                  <span className="font-semibold">
+                  <span className="text-muted">Items:</span>
+                  <span className="font-semibold text-black">
                     {orderDetails?.items?.length || 0}
                   </span>
                 </div>
 
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Status:</span>
-                  <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs font-semibold">
-                    {orderDetails?.status || 'Pending'}
+                <div className="flex justify-between text-sm items-center">
+                  <span className="text-muted">Status:</span>
+                  <span className="px-2.5 py-1 bg-amber/10 text-amber rounded-full text-xs font-semibold border border-amber/20 uppercase tracking-wide">
+                    {orderDetails?.status || 'PENDING'}
                   </span>
                 </div>
 
                 {orderDetails?.farmer_name && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Farmer:</span>
-                    <span className="font-semibold">{orderDetails.farmer_name}</span>
+                    <span className="text-muted">Farmer:</span>
+                    <span className="font-semibold text-black">{orderDetails.farmer_name}</span>
                   </div>
                 )}
               </div>
 
               {/* Items List */}
               {orderDetails?.items && orderDetails.items.length > 0 && (
-                <div className="border-t pt-4">
-                  <h4 className="font-semibold text-sm text-gray-700 mb-3">Items:</h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                <div className="border-t border-light pt-4">
+                  <h4 className="font-semibold text-xs text-muted uppercase tracking-wider mb-3">Items in Order:</h4>
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-2">
                     {orderDetails.items.map((item) => (
                       <div
                         key={item.id}
-                        className="flex justify-between text-sm bg-gray-50 p-2 rounded"
+                        className="flex justify-between text-sm bg-offwhite p-3 rounded-xl border border-light"
                       >
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-800">{item.name}</p>
-                          <p className="text-xs text-gray-500">
+                        <div className="flex-1 pr-2">
+                          <p className="font-semibold text-black leading-tight">{item.name}</p>
+                          <p className="text-xs text-muted mt-0.5">
                             Qty: {item.quantity}
                           </p>
                         </div>
-                        <p className="font-semibold text-gray-800">
-                          ₹{(item.price * item.quantity).toFixed(2)}
+                        <p className="font-semibold text-black whitespace-nowrap">
+                          KSh {(item.price * item.quantity).toLocaleString('en-KE', { minimumFractionDigits: 2 })}
                         </p>
                       </div>
                     ))}
@@ -204,11 +204,11 @@ const PaymentPage: React.FC = () => {
               )}
 
               {/* Total */}
-              <div className="border-t mt-4 pt-4">
+              <div className="border-t border-light mt-5 pt-5">
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-gray-800">Total:</span>
-                  <span className="text-2xl font-bold text-green-600">
-                    ₹{orderDetails?.total_amount?.toFixed(2) || '0.00'}
+                  <span className="font-bold text-black">Total:</span>
+                  <span className="text-2xl font-heading font-bold text-sage">
+                    KSh {orderDetails?.total_amount?.toLocaleString('en-KE', { minimumFractionDigits: 2 }) || '0.00'}
                   </span>
                 </div>
               </div>
@@ -216,7 +216,7 @@ const PaymentPage: React.FC = () => {
           </div>
 
           {/* Payment Processor - Right Column */}
-          <div className="md:col-span-2">
+          <div className="md:col-span-7">
             {orderDetails && (
               <PaymentProcessor
                 orderId={parseInt(orderId)}

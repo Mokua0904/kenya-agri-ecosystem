@@ -1,10 +1,23 @@
-// Schema-exact TypeScript types for KisanMitra
-// Mirrors the database schema exactly — swap mock calls for real API later
+// Schema-exact TypeScript types for MkulimaTrade
+// Mirrors the database schema exactly — ensures frontend and backend are in sync.
 
-export type UserRole = 'farmer' | 'buyer' | 'seller';
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
-export type ProductType = 'fresh_produce' | 'grain' | 'dairy' | 'processed' | 'seeds' | 'fertilizer';
+export type UserRole = 'farmer' | 'buyer' | 'seller' | 'importer';
+
+// Matches backend OrderStatus Enum
+export type OrderStatus = 
+  | 'PENDING' 
+  | 'CONFIRMED' 
+  | 'PROCESSING' 
+  | 'SHIPPED' 
+  | 'OUT_FOR_DELIVERY' 
+  | 'DELIVERED' 
+  | 'CANCELLED';
+
+// Matches backend PaymentStatus Enum
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
+
+// Matches backend ProductType Enum
+export type ProductType = 'PRODUCE' | 'INPUT';
 
 export interface User {
   user_id: number;
@@ -14,12 +27,15 @@ export interface User {
   role: UserRole;
   is_verified: boolean;
   created_at: string;
-  // Extended profile fields
-  location?: string;          // city/state from Addresses.is_default
-  farm_size?: string;         // farmer-specific
-  crop_type?: string;         // farmer-specific
-  business_name?: string;     // buyer/seller-specific
-  business_type?: string;     // buyer/seller-specific
+  
+  // MkulimaTrade Profile Fields
+  country?: string;
+  tax_id?: string;            // KRA PIN or Importer Tax ID
+  location?: string;          // computed from default address
+  farm_size?: string;
+  crop_type?: string;
+  business_name?: string;
+  business_type?: string;
   preferred_language?: string;
   addresses?: Address[];
 }
@@ -27,11 +43,11 @@ export interface User {
 export interface Address {
   address_id: number;
   user_id: number;
-  address_type: string; // 'home' | 'farm' | 'business'
+  address_type: string;       // 'farm' | 'warehouse' | 'business'
   street_address: string;
-  city: string;
-  state: string;
-  pincode: string;
+  town_city: string;          // Updated for Kenya
+  county: string;             // Updated for Kenya
+  postal_code: string;        // Updated for Kenya
   is_default: boolean;
 }
 
@@ -50,17 +66,26 @@ export interface Product {
   name: string;
   description?: string;
   price_per_unit: number;
-  unit_of_measure: string; // 'kg' | 'quintal' | 'ton' | 'litre' | 'piece'
+  currency: string;           // e.g., 'KES'
+  unit_of_measure: string;    // 'kg' | 'ton' | 'litre'
   stock_quantity: number;
+  
+  // B2B / Export Fields
+  min_order_quantity: number; // Bulk buying requirement
+  is_organic: boolean;        // Chemical-free certification
+  export_ready: boolean;      // International shipping ready
+  certifications?: string;    // e.g., Global GAP
+  
   harvest_date?: string;
   shelf_life_days?: number;
-  farming_method?: string; // 'organic' | 'conventional' | 'natural'
+  farming_method?: string;
   created_at: string;
   is_active: boolean;
+  
   // Joined / computed fields
   seller?: Partial<User>;
   category?: Category;
-  avg_rating?: number;
+  average_rating?: number;
   review_count?: number;
 }
 
@@ -119,7 +144,7 @@ export interface OrderStatusHistory {
   history_id: number;
   order_id: number;
   status: OrderStatus;
-  updated_by: number;
+  updated_by?: number;
   comments?: string;
   created_at: string;
 }
@@ -136,9 +161,8 @@ export interface CreateReviewPayload {
 }
 
 export interface FarmerAnalytics {
-  total_sales?: number;
-  total_orders?: number;
-  active_listings?: number;
-  raw?: string;
-  [key: string]: any;
+  revenue: number;
+  total_sales: number;
+  top_products: { name: string; sold: number }[];
+  low_stock_alerts: { product_id: number; name: string; stock: number }[];
 }

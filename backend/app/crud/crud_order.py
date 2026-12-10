@@ -1,18 +1,21 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy import delete
 from fastapi import HTTPException
 from ..db import models
 from ..schemas import order
 
-def create_order(db: Session, order_in: order.OrderCreate):
-    # Start transaction is handled by FastAPI dependency or db.begin() if needed manually
-    # Here we use the session and commit at the end.
-    
+async def create_order(db: AsyncSession, order_in: order.OrderCreate):
     total_amount = 0
     order_items_to_create = []
     
     # 1. Validate products and calculate total
     for item in order_in.items:
-        db_product = db.query(models.Product).filter(models.Product.product_id == item.product_id).with_for_update().first()
+        # ASYNC UPGRADE: Modern SQLAlchemy 2.0 query with row locking
+        result = await db.execute(
+            select(models.Product).filter(models.Product.product_id == item.product_id).with_for_update()
+        )
+        db_product = result.scalars().first()
         
         if not db_product:
             raise HTTPException(status_code=404, detail=f"Product {item.product_id} not found")
@@ -40,7 +43,8 @@ def create_order(db: Session, order_in: order.OrderCreate):
         current_status=models.OrderStatus.PENDING
     )
     db.add(db_order)
-    db.flush() # Get order_id
+    # ASYNC UPGRADE: Await flush to get the order_id
+    await db.flush() 
 
     # 3. Create Order Items
     for item_data in order_items_to_create:
@@ -51,43 +55,56 @@ def create_order(db: Session, order_in: order.OrderCreate):
         db.add(db_item)
 
     try:
-        db.commit()
-        db.refresh(db_order)
+        # ASYNC UPGRADE: Await commit and refresh
+        await db.commit()
+        await db.refresh(db_order)
         return db_order
     except Exception as e:
-        db.rollback()
+        # ASYNC UPGRADE: Await rollback
+        await db.rollback()
         raise HTTPException(status_code=500, detail="Order creation failed")
 
-def get_order(db: Session, order_id: int):
-    return db.query(models.Order).filter(models.Order.order_id == order_id).first()
+async def get_order(db: AsyncSession, order_id: int):
+    result = await db.execute(select(models.Order).filter(models.Order.order_id == order_id))
+    return result.scalars().first()
 
-def get_orders_by_buyer(db: Session, buyer_id: int):
-    return db.query(models.Order).filter(models.Order.buyer_id == buyer_id).all()
+async def get_orders_by_buyer(db: AsyncSession, buyer_id: int):
+    result = await db.execute(select(models.Order).filter(models.Order.buyer_id == buyer_id))
+    return result.scalars().all()
 
-def update_order_status(db: Session, order_id: int, status: models.OrderStatus):
-    db_order = db.query(models.Order).filter(models.Order.order_id == order_id).first()
+async def update_order_status(db: AsyncSession, order_id: int, status: models.OrderStatus):
+    result = await db.execute(select(models.Order).filter(models.Order.order_id == order_id))
+    db_order = result.scalars().first()
+    
     if not db_order:
         return None
+        
     db_order.current_status = status
     
     # Track status history
     history = models.OrderStatusHistory(order_id=order_id, status=status)
     db.add(history)
     
-    db.commit()
-    db.refresh(db_order)
+    # ASYNC UPGRADE: Await commit and refresh
+    await db.commit()
+    await db.refresh(db_order)
     return db_order
 
-def delete_order(db: Session, order_id: int):
-    db_order = db.query(models.Order).filter(models.Order.order_id == order_id).first()
+async def delete_order(db: AsyncSession, order_id: int):
+    result = await db.execute(select(models.Order).filter(models.Order.order_id == order_id))
+    db_order = result.scalars().first()
+    
     if db_order:
-        db.delete(db_order)
-        db.commit()
+        # ASYNC UPGRADE: Await delete and commit
+        await db.delete(db_order)
+        await db.commit()
     return db_order
 
-def checkout_cart(db: Session, buyer_id: int, shipping_address_id: int):
+async def checkout_cart(db: AsyncSession, buyer_id: int, shipping_address_id: int):
     # 1. Fetch cart items
-    cart_items = db.query(models.CartItem).filter(models.CartItem.buyer_id == buyer_id).all()
+    cart_result = await db.execute(select(models.CartItem).filter(models.CartItem.buyer_id == buyer_id))
+    cart_items = cart_result.scalars().all()
+    
     if not cart_items:
         raise HTTPException(status_code=400, detail="Cart is empty")
     
@@ -96,7 +113,12 @@ def checkout_cart(db: Session, buyer_id: int, shipping_address_id: int):
     
     try:
         for item in cart_items:
-            product = db.query(models.Product).with_for_update().filter(models.Product.product_id == item.product_id).first()
+            # ASYNC UPGRADE: Await query with row locking
+            product_result = await db.execute(
+                select(models.Product).with_for_update().filter(models.Product.product_id == item.product_id)
+            )
+            product = product_result.scalars().first()
+            
             if not product or product.stock_quantity < item.quantity:
                 raise HTTPException(status_code=400, detail=f"Insufficient stock for {product.name if product else 'Unknown Product'}")
             
@@ -121,7 +143,8 @@ def checkout_cart(db: Session, buyer_id: int, shipping_address_id: int):
             current_status=models.OrderStatus.PENDING
         )
         db.add(db_order)
-        db.flush()
+        # ASYNC UPGRADE: Await flush
+        await db.flush()
 
         # 3. Create Order Items
         for data in order_items_data:
@@ -129,17 +152,20 @@ def checkout_cart(db: Session, buyer_id: int, shipping_address_id: int):
             db.add(db_item)
 
         # 4. Clear Cart
-        db.query(models.CartItem).filter(models.CartItem.buyer_id == buyer_id).delete()
+        # ASYNC UPGRADE: Modern SQLAlchemy bulk delete syntax
+        await db.execute(delete(models.CartItem).filter(models.CartItem.buyer_id == buyer_id))
         
         # 5. Add Status History
         history = models.OrderStatusHistory(order_id=db_order.order_id, status=models.OrderStatus.PENDING, comments="Order placed via cart checkout")
         db.add(history)
 
-        db.commit()
-        db.refresh(db_order)
+        # ASYNC UPGRADE: Await commit and refresh
+        await db.commit()
+        await db.refresh(db_order)
         return db_order
     except Exception as e:
-        db.rollback()
+        # ASYNC UPGRADE: Await rollback
+        await db.rollback()
         if isinstance(e, HTTPException):
             raise e
         raise HTTPException(status_code=500, detail="Checkout failed")

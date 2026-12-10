@@ -1,11 +1,12 @@
 from fastapi import Depends, HTTPException, Header, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from typing import Optional, List
 from ..db.database import get_db
 from ..db import models
 from ..core import security
 
-def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)):
+async def get_current_user(authorization: Optional[str] = Header(None), db: AsyncSession = Depends(get_db)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, 
@@ -22,7 +23,10 @@ def get_current_user(authorization: Optional[str] = Header(None), db: Session = 
         )
     
     phone = payload.get("sub")
-    user = db.query(models.User).filter(models.User.phone_number == phone).first()
+    
+    # ASYNC UPGRADE: Modern SQLAlchemy 2.0 syntax
+    result = await db.execute(select(models.User).filter(models.User.phone_number == phone))
+    user = result.scalars().first()
     
     if not user:
         raise HTTPException(

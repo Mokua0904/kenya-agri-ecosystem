@@ -16,15 +16,31 @@ export default function CartPage() {
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
 
-  // Shipping: flat ₹50 per item for display purposes
-  const shippingEstimate = items.length * 50;
-  const grandTotal = totalAmount + shippingEstimate;
+  // B2B Logistics Estimate: 4.5% of total value (minimum KSh 5,000 for bulk transport)
+  const logisticsEstimate = Math.max(5000, Math.round(totalAmount * 0.045));
+  const grandTotal = totalAmount + logisticsEstimate;
+
+  const getImageUrl = (product: any) => {
+    if (product.image_url) {
+      if (product.image_url.startsWith('data:') || product.image_url.startsWith('http')) {
+        return product.image_url;
+      }
+      return `http://localhost:8000${product.image_url}`;
+    }
+    const name = product.name.toLowerCase();
+    if (name.includes('maize') || name.includes('corn')) return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=400&q=80';
+    if (name.includes('tea')) return 'https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=400&q=80';
+    if (name.includes('coffee')) return 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=400&q=80';
+    if (name.includes('avocado')) return 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400&q=80';
+    return 'https://images.unsplash.com/photo-1595855759920-86582396756a?w=400&q=80';
+  };
 
   const handleCheckout = async () => {
     setCheckoutError('');
 
-    // If the user has no saved address, redirect to profile / address page
+    // Check if user has a saved address
     const addressId = user?.addresses?.find((a) => a.is_default)?.address_id ?? user?.addresses?.[0]?.address_id ?? null;
+    
     if (!addressId) {
       setCheckoutError('Please add a shipping address in your profile before checking out.');
       return;
@@ -59,12 +75,12 @@ export default function CartPage() {
             to="/marketplace"
             className="flex items-center gap-1.5 text-sm text-terracotta hover:text-terracotta-dark transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" /> Continue Shopping
+            <ArrowLeft className="w-4 h-4" /> Continue Sourcing
           </Link>
           <ChevronRight className="w-4 h-4 text-muted" />
           <h1 className="font-heading text-2xl font-bold text-black flex items-center gap-2">
             <ShoppingCart className="w-6 h-6 text-terracotta" />
-            Your Cart
+            Your Sourcing Cart
             {itemCount > 0 && (
               <span className="text-base font-normal text-muted">({itemCount} item{itemCount !== 1 ? 's' : ''})</span>
             )}
@@ -78,7 +94,7 @@ export default function CartPage() {
               <ShoppingCart className="w-10 h-10 text-terracotta" />
             </div>
             <h2 className="font-heading text-2xl font-bold text-black mb-2">Your cart is empty</h2>
-            <p className="text-muted mb-8">Browse the marketplace and add products to get started.</p>
+            <p className="text-muted mb-8">Browse the marketplace and add bulk produce to get started.</p>
             <Link
               to="/marketplace"
               className="inline-flex items-center gap-2 px-6 py-3 bg-terracotta text-white font-semibold rounded-xl hover:bg-terracotta-dark transition-colors shadow-md"
@@ -96,12 +112,6 @@ export default function CartPage() {
                 const subtotal = price * qty;
                 const isRemoving = removing === item.cart_item_id;
 
-                const imgSrc = item.product.image_url
-                  ? item.product.image_url.startsWith('data:') || item.product.image_url.startsWith('http')
-                    ? item.product.image_url
-                    : `data:image/jpeg;base64,${item.product.image_url}`
-                  : `https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=400&q=80`;
-
                 return (
                   <div
                     key={item.cart_item_id}
@@ -110,7 +120,7 @@ export default function CartPage() {
                     {/* Product image */}
                     <Link to={`/listing/${item.product_id}`} className="shrink-0">
                       <img
-                        src={imgSrc}
+                        src={getImageUrl(item.product)}
                         alt={item.product.name}
                         className="w-20 h-20 md:w-24 md:h-24 rounded-xl object-cover"
                       />
@@ -154,10 +164,10 @@ export default function CartPage() {
 
                         <div className="text-right">
                           <p className="text-xs text-muted">
-                            ₹{price.toLocaleString('en-IN')} × {qty}
+                            KSh {price.toLocaleString('en-KE')} × {qty}
                           </p>
                           <p className="font-heading text-lg font-bold text-black">
-                            ₹{subtotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            KSh {subtotal.toLocaleString('en-KE', { maximumFractionDigits: 2 })}
                           </p>
                         </div>
                       </div>
@@ -178,25 +188,25 @@ export default function CartPage() {
                     <div className="flex justify-between text-sm">
                       <span className="text-muted">Subtotal ({itemCount} items)</span>
                       <span className="font-semibold text-black">
-                        ₹{totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        KSh {totalAmount.toLocaleString('en-KE', { maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted">Est. Shipping</span>
+                      <span className="text-muted">Est. Bulk Logistics</span>
                       <span className="font-semibold text-black">
-                        ₹{shippingEstimate.toLocaleString('en-IN')}
+                        KSh {logisticsEstimate.toLocaleString('en-KE')}
                       </span>
                     </div>
                     <div className="border-t border-border pt-3 flex justify-between">
                       <span className="font-semibold text-black">Grand Total</span>
                       <span className="font-heading text-xl font-bold text-sage">
-                        ₹{grandTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        KSh {grandTotal.toLocaleString('en-KE', { maximumFractionDigits: 2 })}
                       </span>
                     </div>
                   </div>
 
                   {checkoutError && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600">
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
                       ⚠️ {checkoutError}
                     </div>
                   )}
@@ -217,8 +227,8 @@ export default function CartPage() {
                 {/* Trust badges */}
                 <div className="bg-white rounded-2xl border border-border shadow-xs p-5 space-y-3">
                   {[
-                    { icon: Shield, text: 'Escrow-protected payment', desc: 'Funds held until delivery' },
-                    { icon: Truck, text: 'Logistics support', desc: 'Pickup & tracking included' },
+                    { icon: Shield, text: 'Escrow-protected payment', desc: 'Funds held securely until delivery' },
+                    { icon: Truck, text: 'Logistics support', desc: 'Bulk transport & tracking included' },
                   ].map((badge, i) => (
                     <div key={i} className="flex items-start gap-3">
                       <badge.icon className="w-5 h-5 text-sage shrink-0 mt-0.5" />

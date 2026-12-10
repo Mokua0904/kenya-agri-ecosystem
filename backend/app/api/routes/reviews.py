@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from typing import List
 from ...db.database import get_db
 from ...schemas import review
@@ -8,14 +9,18 @@ from ...crud import crud_review
 router = APIRouter()
 
 @router.get("/product/{product_id}", response_model=List[review.Review])
-def read_product_reviews(product_id: int, db: Session = Depends(get_db)):
-    return crud_review.get_product_reviews(db, product_id=product_id)
+async def read_product_reviews(product_id: int, db: AsyncSession = Depends(get_db)):
+    return await crud_review.get_product_reviews(db, product_id=product_id)
 
 @router.post("/", response_model=review.Review)
-def create_review(review_in: review.ReviewCreate, db: Session = Depends(get_db)):
+async def create_review(review_in: review.ReviewCreate, db: AsyncSession = Depends(get_db)):
     # Check if the reviewer_id exists in the database
     from ...db import models
-    user_exists = db.query(models.User).filter(models.User.user_id == review_in.reviewer_id).first()
+    
+    # ASYNC UPGRADE: Modern SQLAlchemy 2.0 syntax for user lookup
+    result = await db.execute(select(models.User).filter(models.User.user_id == review_in.reviewer_id))
+    user_exists = result.scalars().first()
+    
     if not user_exists:
         name = review_in.reviewer_name or f"Farmer {review_in.reviewer_id}"
         new_user = models.User(
@@ -27,6 +32,9 @@ def create_review(review_in: review.ReviewCreate, db: Session = Depends(get_db))
             is_verified=True
         )
         db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
-    return crud_review.create_review(db=db, review_in=review_in)
+        
+        # ASYNC UPGRADE: Await commit and refresh
+        await db.commit()
+        await db.refresh(new_user)
+        
+    return await crud_review.create_review(db=db, review_in=review_in)

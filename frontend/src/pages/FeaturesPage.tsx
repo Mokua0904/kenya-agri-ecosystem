@@ -15,7 +15,7 @@ export default function FeaturesPage() {
       icon: Leaf,
       title: t('home.modules.soil.title', 'Soil Health & Fertilizer Advisor'),
       tagline: t('home.modules.soil.tagline', 'Know your soil. Feed it right.'),
-      description: t('home.modules.soil.desc', 'Connect low-cost IoT sensors to measure pH, NPK, moisture, and temperature in real-time. Get plot-wise fertilizer recommendations tailored to your crop stage and soil condition.'),
+      description: t('home.modules.soil.desc', 'Connect low-cost IoT sensors to measure pH, NPK, moisture, and temperature in real-time. Get plot-wise fertilizer recommendations tailored to your crop stage and Kenyan soil conditions.'),
       capabilities: [
         t('home.modules.soil.m1', '25% less fertilizer waste'),
         t('home.modules.soil.m2', 'Plot-wise nutrient maps'),
@@ -40,7 +40,7 @@ export default function FeaturesPage() {
         'Outbreak risk scoring & prediction',
         'Eco-friendly treatment recommendations',
       ],
-      img: 'https://images.unsplash.com/photo-1605000797499-95a51c5269ae',
+      img: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=800&q=80', // Maize field
     },
     {
       id: 'disease',
@@ -58,19 +58,19 @@ export default function FeaturesPage() {
         'Spread risk prediction',
         'Eco-friendly treatment recommendations',
       ],
-      img:'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8',
+      img: 'https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=800&q=80', // Tea leaves
     },
     {
       id: 'schemes',
       icon: BookOpen,
       title: t('home.modules.schemes.title', 'Government Schemes Finder'),
       tagline: t('home.how.2.tagline', 'Every scheme you deserve, found instantly.'),
-      description: t('home.how.2.desc', 'Enter your profile details once and KisanMitra matches you with all eligible central and state government schemes — PM Kisan, KCC, Pradhan Mantri Fasal Bima Yojana, fertilizer subsidies, Soil Health Card, and more. Apply directly without visiting any office.'),
+      description: t('home.how.2.desc', 'Enter your profile details once and MkulimaTrade matches you with all eligible national and county government schemes — AFC Loans, KLIP Insurance, KALRO soil testing, fertilizer subsidies, and more. Apply directly without visiting any office.'),
       capabilities: [
-        '50+ central and state schemes covered',
+        'National and County schemes covered',
         'Instant eligibility checker based on your profile',
         'Step-by-step application guidance',
-        'PM Kisan, KCC, PMFBY, eNAM support',
+        'AFC Loans, KLIP Insurance support',
         'Fertilizer & input subsidy discovery',
         'Direct application links & document checklist',
       ],
@@ -87,10 +87,10 @@ export default function FeaturesPage() {
         t('home.modules.yield.m2', 'Real-time price forecasts'),
         t('home.modules.yield.m3', 'Direct buyer connections'),
         'Price forecast for 1–6 weeks ahead',
-        'Mandi vs buyer price comparison',
+        'Local Market vs Exporter price comparison',
         'Net realization calculator (incl. transport)',
       ],
-      img: 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=80',
+      img: 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=800&q=80', // Avocado
     },
     {
       id: 'transactions',
@@ -100,18 +100,18 @@ export default function FeaturesPage() {
       description: t('home.modules.secure.desc', 'Every transaction is protected by digital contracts, escrow payments, and standardized quality checks. Build your Farmer Score to unlock better deals and credit access.'),
       capabilities: [
         t('home.modules.secure.m1', '98% payment success'),
-        t('home.modules.secure.m2', '< 5 min UPI payout'),
+        t('home.modules.secure.m2', '< 5 min M-Pesa payout'),
         t('home.modules.secure.m3', '< 2% dispute rate'),
         'Standardized quality verification checklists',
         'Farmer Score based on performance metrics',
         '24-hour dispute resolution with mediation',
       ],
-      img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80',
+      img: 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=800&q=80', // Coffee
     },
   ];
 
   const platformFeatures = [
-    { icon: Globe, title: t('home.languages', '08 Languages'), desc: 'Full UI and content in all scheduled Indian languages.' },
+    { icon: Globe, title: 'English & Kiswahili', desc: 'Full UI and content in both English and Kiswahili.' },
     { icon: Mic, title: t('home.voiceEnabled', 'Voice Interface'), desc: 'Speak commands in your language for hands-free operation.' },
     { icon: Smartphone, title: t('features.offlineMode.title', 'Offline Mode'), desc: t('features.offlineMode.desc', 'Core features work without internet. Sync when connected.') },
     { icon: Lock, title: t('features.privacy.title', 'Data Privacy'), desc: t('features.privacy.desc', 'End-to-end encryption. You control what buyers see.') },
@@ -126,7 +126,7 @@ export default function FeaturesPage() {
       {/* Hero */}
       <section className="relative pt-32 pb-16 md:pt-40 md:pb-24 overflow-hidden">
         <div className="absolute inset-0">
-          <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1920&q=80" alt="" className="w-full h-full object-cover" />
+          <img src="https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=1920&q=80" alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40" />
         </div>
         <div className="relative max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
@@ -134,7 +134,7 @@ export default function FeaturesPage() {
             <Sprout className="w-4 h-4 inline mr-1.5 -mt-0.5" /> {t('home.sixModules', 'Platform Features')}
           </span>
           <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-5 max-w-3xl">
-            {t('home.platformTitle', 'Everything You Need, From Soil to Sale')}
+            {t('home.platformTitle', 'Everything You Need, From Soil to Export')}
           </h1>
           <p className="text-white/50 text-lg max-w-2xl leading-relaxed">
             {t('home.platformSubtitle', '6 integrated modules that work together as a data flywheel — improving predictions, pricing, and outcomes every season.')}
@@ -202,7 +202,7 @@ export default function FeaturesPage() {
               {t('home.advantage', 'Platform-Wide')}
             </span>
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-black mb-4">
-              {t('home.builtForAgriculture', 'Built for Every Indian Farmer')}
+              {t('home.builtForAgriculture', 'Built for Every Kenyan Farmer')}
             </h2>
             <p className="text-medium text-lg max-w-2xl mx-auto">
               {t('footer.description', 'Accessibility, security, and intelligence designed for real-world conditions.')}
@@ -225,19 +225,19 @@ export default function FeaturesPage() {
       {/* CTA */}
       <section className="relative py-16 md:py-20 overflow-hidden">
         <div className="absolute inset-0">
-          <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1920&q=80" alt="" className="w-full h-full object-cover" />
+          <img src="https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=1920&q=80" alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-black/70" />
         </div>
         <div className="relative max-w-[800px] mx-auto px-4 md:px-8 text-center">
           <h2 className="font-heading text-3xl md:text-4xl font-bold text-white mb-4">
-            {t('home.startFarming', 'Start Using KISAN MITRA Today')}
+            {t('home.startFarming', 'Start Using MKULIMATRADE Today')}
           </h2>
           <p className="text-white/50 text-lg mb-8">
             {t('home.how.1.desc', 'Set up your farm profile and begin receiving AI-powered recommendations in minutes.')}
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
             <Link
-              to="/farmer-dashboard"
+              to="/dashboard/farmer"
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-terracotta text-white font-bold rounded-xl hover:bg-terracotta-dark transition-all shadow-xl"
             >
               {t('nav.farmerDashboard', 'Get Started')} <ArrowRight className="w-5 h-5" />
@@ -254,5 +254,3 @@ export default function FeaturesPage() {
     </div>
   );
 }
-
-

@@ -18,6 +18,9 @@ export interface VerifyOtpResponse {
     access_token: string;
     token_type: string;
     is_new_user: boolean;
+    user_id: number;
+    role: string;
+    full_name: string;
 }
 
 export const authApi = {
@@ -33,19 +36,19 @@ export const authApi = {
     verifyOtp: async (
         phone: string,
         otp: string,
-        full_name: string,
-        password: string
+        full_name?: string,
+        role?: string
     ): Promise<VerifyOtpResponse> => {
         const res = await fetch(`${BASE_URL}/api/auth/verify-otp`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone, otp, full_name, password }),
+            body: JSON.stringify({ phone, otp, full_name, role }),
         });
         return handleResponse<VerifyOtpResponse>(res);
     },
 };
 
-// ── Helpers ────────────────────────────────────────────────────────
+// ── Auth Headers ───────────────────────────────────────────────────
 function getToken(): string | null {
     return localStorage.getItem('km_token');
 }
@@ -59,7 +62,7 @@ function authHeaders(customToken?: string): Record<string, string> {
 }
 
 // ── Products ───────────────────────────────────────────────────────
-import type { Product, Address, AddressCreate, AddressUpdate, Review, CreateReviewPayload, FarmerAnalytics } from '../types';
+import type { Address, AddressCreate, AddressUpdate, Review, CreateReviewPayload, FarmerAnalytics } from '../types';
 
 export type ApiProductType = 'PRODUCE' | 'INPUT';
 
@@ -72,8 +75,16 @@ export interface ApiProduct {
     name: string;
     description?: string;
     price_per_unit: string;
+    currency: string;
     unit_of_measure: string;
     stock_quantity: string;
+    
+    // B2B / Export Fields
+    min_order_quantity: string;
+    is_organic: boolean;
+    export_ready: boolean;
+    certifications?: string;
+    
     harvest_date?: string;
     shelf_life_days?: number;
     farming_method?: string;
@@ -109,15 +120,18 @@ export interface CreateProductPayload {
     type: ApiProductType;
     description?: string;
     price_per_unit: number;
+    currency?: string;
     unit_of_measure: string;
     stock_quantity: number;
+    min_order_quantity?: number;
+    is_organic?: boolean;
+    export_ready?: boolean;
+    certifications?: string;
     harvest_date?: string;
     shelf_life_days?: number;
     farming_method?: string;
     image_url?: string;
     seller_id: number;
-    average_rating?: number;
-    review_count?: number;
 }
 
 export interface UpdateProductPayload {
@@ -126,8 +140,13 @@ export interface UpdateProductPayload {
     type?: ApiProductType;
     description?: string;
     price_per_unit?: number;
+    currency?: string;
     unit_of_measure?: string;
     stock_quantity?: number;
+    min_order_quantity?: number;
+    is_organic?: boolean;
+    export_ready?: boolean;
+    certifications?: string;
     harvest_date?: string;
     shelf_life_days?: number;
     farming_method?: string;
@@ -204,53 +223,9 @@ export const productsApi = {
     },
 };
 
-// ── Type mappers ───────────────────────────────────────────────────
-const typeMap: Record<ApiProductType, Product['type']> = {
-    PRODUCE: 'fresh_produce',
-    INPUT: 'seeds',
-};
-
-export const typeMapReverse: Record<Product['type'], ApiProductType> = {
-    fresh_produce: 'PRODUCE',
-    grain: 'PRODUCE',
-    dairy: 'PRODUCE',
-    processed: 'PRODUCE',
-    seeds: 'INPUT',
-    fertilizer: 'INPUT',
-};
-
-export function toLocalProduct(p: ApiProduct): Product {
-    return {
-        product_id: p.product_id,
-        seller_id: p.seller_id,
-        category_id: p.category_id,
-        type: typeMap[p.type] ?? 'fresh_produce',
-        name: p.name,
-        description: p.description,
-        price_per_unit: parseFloat(p.price_per_unit),
-        unit_of_measure: p.unit_of_measure,
-        stock_quantity: parseFloat(p.stock_quantity),
-        harvest_date: p.harvest_date,
-        shelf_life_days: p.shelf_life_days,
-        farming_method: p.farming_method,
-        created_at: p.created_at,
-        is_active: p.is_active,
-        avg_rating: p.average_rating,
-        review_count: p.review_count,
-    };
-}
-
 // ── Orders ─────────────────────────────────────────────────────────
-export type OrderStatus =
-    | 'PENDING'
-    | 'CONFIRMED'
-    | 'PROCESSING'
-    | 'SHIPPED'
-    | 'OUT_FOR_DELIVERY'
-    | 'DELIVERED'
-    | 'CANCELLED';
-
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
 
 export interface OrderItem {
     product_id: number;
@@ -283,7 +258,7 @@ export interface ApiOrder {
     shipping_address_id: number;
     order_id: number;
     order_uuid: string;
-    total_amount: string;         // decimal as string, same pattern as price_per_unit
+    total_amount: string;
     current_status: OrderStatus;
     created_at: string;
     items: OrderItem[];
@@ -303,7 +278,6 @@ export interface CreateOrderPayload {
 }
 
 export const ordersApi = {
-    /** POST /api/v1/orders/ — Create order manually */
     create: async (payload: CreateOrderPayload): Promise<ApiOrder> => {
         const res = await fetch(`${BASE_URL}/api/v1/orders/`, {
             method: 'POST',
@@ -313,7 +287,6 @@ export const ordersApi = {
         return handleResponse<ApiOrder>(res);
     },
 
-    /** GET /api/v1/orders/{order_id} */
     get: async (order_id: number): Promise<ApiOrder> => {
         const res = await fetch(`${BASE_URL}/api/v1/orders/${order_id}`, {
             headers: authHeaders(),
@@ -321,7 +294,6 @@ export const ordersApi = {
         return handleResponse<ApiOrder>(res);
     },
 
-    /** GET /api/v1/orders/uuid/{order_uuid} — for public tracking links */
     getByUuid: async (order_uuid: string): Promise<ApiOrder> => {
         const res = await fetch(`${BASE_URL}/api/v1/orders/uuid/${order_uuid}`, {
             headers: authHeaders(),
@@ -329,7 +301,6 @@ export const ordersApi = {
         return handleResponse<ApiOrder>(res);
     },
 
-    /** GET /api/v1/orders/buyer/{buyer_id} — all orders for a buyer */
     listByBuyer: async (buyer_id: number): Promise<ApiOrder[]> => {
         const res = await fetch(`${BASE_URL}/api/v1/orders/buyer/${buyer_id}`, {
             headers: authHeaders(),
@@ -337,7 +308,6 @@ export const ordersApi = {
         return handleResponse<ApiOrder[]>(res);
     },
 
-    /** GET /api/v1/orders/seller/{seller_id} — all orders containing products from this seller */
     listBySeller: async (seller_id: number): Promise<ApiOrder[]> => {
         const res = await fetch(`${BASE_URL}/api/v1/orders/seller/${seller_id}`, {
             headers: authHeaders(),
@@ -345,7 +315,6 @@ export const ordersApi = {
         return handleResponse<ApiOrder[]>(res);
     },
 
-    /** PATCH /api/v1/orders/{order_id}/status */
     updateStatus: async (order_id: number, status: OrderStatus): Promise<ApiOrder> => {
         const res = await fetch(
             `${BASE_URL}/api/v1/orders/${order_id}/status?status=${status}`,
@@ -357,7 +326,6 @@ export const ordersApi = {
         return handleResponse<ApiOrder>(res);
     },
 
-    /** DELETE /api/v1/orders/{order_id} */
     delete: async (order_id: number): Promise<void> => {
         const res = await fetch(`${BASE_URL}/api/v1/orders/${order_id}`, {
             method: 'DELETE',
@@ -366,7 +334,6 @@ export const ordersApi = {
         await handleResponse<string>(res);
     },
 
-    /** POST /api/v1/orders/checkout — convert cart → order */
     checkout: async (shipping_address_id: number): Promise<ApiOrder> => {
         const res = await fetch(
             `${BASE_URL}/api/v1/orders/checkout?shipping_address_id=${shipping_address_id}`,
@@ -379,14 +346,11 @@ export const ordersApi = {
     },
 };
 
-// ── Order helpers ──────────────────────────────────────────────────
-
-/** Parse the decimal string the API returns into a plain JS number */
+// ── Order Helpers ──────────────────────────────────────────────────
 export function parseOrderAmount(amount: string): number {
     return parseFloat(amount) || 0;
 }
 
-/** Human-readable label for each status (add i18n keys here if needed) */
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
     PENDING:          'Pending',
     CONFIRMED:        'Confirmed',
@@ -399,7 +363,6 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 
 // ─── Address API ───────────────────────────────────────────────
 export const addressAPI = {
-  // GET all addresses for a user
   getUserAddresses: async (userId: number): Promise<Address[]> => {
     const response = await fetch(`${BASE_URL}/api/v1/addresses/user/${userId}`, {
       headers: authHeaders(),
@@ -408,7 +371,6 @@ export const addressAPI = {
     return response.json();
   },
 
-  // POST create a new address
   createAddress: async (data: AddressCreate): Promise<Address> => {
     const response = await fetch(`${BASE_URL}/api/v1/addresses/`, {
       method: "POST",
@@ -419,7 +381,6 @@ export const addressAPI = {
     return response.json();
   },
 
-  // PUT update an existing address
   updateAddress: async (addressId: number, data: AddressUpdate): Promise<Address> => {
     const response = await fetch(`${BASE_URL}/api/v1/addresses/${addressId}`, {
       method: "PUT",
@@ -430,7 +391,6 @@ export const addressAPI = {
     return response.json();
   },
 
-  // DELETE an address
   deleteAddress: async (addressId: number): Promise<void> => {
     const response = await fetch(`${BASE_URL}/api/v1/addresses/${addressId}`, {
       method: "DELETE",
@@ -441,35 +401,13 @@ export const addressAPI = {
 };
 
 // ── Cart ───────────────────────────────────────────────────────────
-
-export interface CartProduct {
-    name: string;
-    category_id: number;
-    type: ApiProductType;
-    description?: string;
-    price_per_unit: string;
-    unit_of_measure: string;
-    stock_quantity: string;
-    harvest_date?: string;
-    shelf_life_days?: number;
-    farming_method?: string;
-    image_url?: string;
-    average_rating: number;
-    review_count: number;
-    product_id: number;
-    product_uuid: string;
-    seller_id: number;
-    created_at: string;
-    is_active: boolean;
-}
-
 export interface CartItem {
     cart_item_id: number;
     buyer_id: number;
     product_id: number;
     quantity: string;
     added_at: string;
-    product: CartProduct;
+    product: ApiProduct;
 }
 
 export interface AddToCartPayload {
@@ -479,7 +417,6 @@ export interface AddToCartPayload {
 }
 
 export const cartApi = {
-    /** GET /api/v1/cart/{buyer_id} — fetch all cart items for a buyer */
     getCart: async (buyer_id: number): Promise<CartItem[]> => {
         const res = await fetch(`${BASE_URL}/api/v1/cart/${buyer_id}`, {
             headers: authHeaders(),
@@ -487,7 +424,6 @@ export const cartApi = {
         return handleResponse<CartItem[]>(res);
     },
 
-    /** POST /api/v1/cart/ — add a product to cart */
     addItem: async (payload: AddToCartPayload): Promise<CartItem> => {
         const res = await fetch(`${BASE_URL}/api/v1/cart/`, {
             method: 'POST',
@@ -497,7 +433,6 @@ export const cartApi = {
         return handleResponse<CartItem>(res);
     },
 
-    /** DELETE /api/v1/cart/{cart_item_id} — remove a cart item */
     removeItem: async (cart_item_id: number): Promise<void> => {
         const res = await fetch(`${BASE_URL}/api/v1/cart/${cart_item_id}`, {
             method: 'DELETE',
@@ -507,29 +442,13 @@ export const cartApi = {
     },
 };
 
- 
-
-// ── Reviews ──────────────────────────────────────────────────────────────────
- 
-/**
- * Fetch all reviews for a product.
- * GET /api/v1/reviews/product/{product_id}
- */
+// ── Reviews ────────────────────────────────────────────────────────
 export async function getProductReviews(productId: number): Promise<Review[]> {
-  const res = await fetch(
-    `${BASE_URL}/api/v1/reviews/product/${productId}`
-  );
+  const res = await fetch(`${BASE_URL}/api/v1/reviews/product/${productId}`);
   return handleResponse<Review[]>(res);
 }
  
-/**
- * Submit a new review.
- * POST /api/v1/reviews/
- */
-export async function createReview(
-  payload: CreateReviewPayload,
-  token?: string
-): Promise<Review> {
+export async function createReview(payload: CreateReviewPayload, token?: string): Promise<Review> {
   const res = await fetch(`${BASE_URL}/api/v1/reviews/`, {
     method: "POST",
     headers: authHeaders(token),
@@ -538,20 +457,11 @@ export async function createReview(
   return handleResponse<Review>(res);
 }
  
-// ── Analytics ─────────────────────────────────────────────────────────────────
- 
-/**
- * Get farmer dashboard analytics.
- * GET /api/v1/analytics/farmer/dashboard
- * Requires Authorization header.
- */
-export async function getFarmerAnalytics(
-  token: string
-): Promise<FarmerAnalytics> {
+// ── Analytics ──────────────────────────────────────────────────────
+export async function getFarmerAnalytics(token: string): Promise<FarmerAnalytics> {
   const res = await fetch(`${BASE_URL}/api/v1/analytics/farmer/dashboard`, {
     headers: authHeaders(token),
   });
-  // API says it returns "string" — try to parse as JSON, fall back to raw text
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail ?? "Failed to fetch analytics");
@@ -560,12 +470,11 @@ export async function getFarmerAnalytics(
   try {
     return JSON.parse(raw) as FarmerAnalytics;
   } catch {
-    // If it really is just a plain string, wrap it
     return { raw } as unknown as FarmerAnalytics;
   }
 }
 
-// Add this interface to your types or api.ts
+// ── Payments ───────────────────────────────────────────────────────
 interface PaymentCaptureParams {
   order_id: number;
   transaction_id: string;
@@ -579,23 +488,17 @@ interface PaymentCaptureResponse {
   status: string;
 }
 
-// Add this function to your API utilities
-export const capturePayment = async (
-  params: PaymentCaptureParams
-): Promise<PaymentCaptureResponse> => {
+export const capturePayment = async (params: PaymentCaptureParams): Promise<PaymentCaptureResponse> => {
   const queryParams = new URLSearchParams({
     order_id: params.order_id.toString(),
     transaction_id: params.transaction_id,
     payment_method: params.payment_method,
   });
 
-  const response = await fetch(
-    `${BASE_URL}/api/v1/payments/capture?${queryParams}`,
-    {
-      method: 'POST',
-      headers: authHeaders(),
-    }
-  );
+  const response = await fetch(`${BASE_URL}/api/v1/payments/capture?${queryParams}`, {
+    method: 'POST',
+    headers: authHeaders(),
+  });
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ detail: response.statusText }));
@@ -605,7 +508,7 @@ export const capturePayment = async (
   return response.json();
 };
 
-// ── Schemes API ───────────────────────────────────────────────────────────
+// ── Schemes (Kenyan Offline Fallback) ──────────────────────────────
 export interface Scheme {
   id: string;
   name: string;
@@ -631,105 +534,93 @@ export const schemesApi = {
       if (!res.ok) throw new Error('API failed');
       return await handleResponse<Scheme[]>(res);
     } catch (e) {
-      console.warn("Schemes API failed, falling back to static offline backup.", e);
-      const mockDb: Scheme[] = [
+      console.warn("Schemes API failed, falling back to static Kenyan offline backup.", e);
+      
+      const kenyanMockDb: Scheme[] = [
         {
-          id: "pm-kisan",
-          name: "PM Kisan Samman Nidhi",
-          description: "Direct income support of ₹6,000 per year in three equal installments to all landholding farmer families across India.",
-          category: "Income Support",
-          benefits: [
-            "₹6,000 per year paid in three equal installments of ₹2,000 directly into the bank accounts of farmers.",
-            "100% funding from the Central Government of India.",
-            "Helps meet financial requirements for agriculture inputs and household needs."
-          ],
-          official_url: "https://pmkisan.gov.in/",
-          criteria: { min_farm_size: 0.01, max_farm_size: null, crops: ["all"], states: ["all"] }
-        },
-        {
-          id: "kcc",
-          name: "Kisan Credit Card (KCC)",
-          description: "Concessional and timely credit for farmers to meet their cultivation, post-harvest, and household consumption needs.",
+          id: "afc-loans",
+          name: "Agricultural Finance Corporation (AFC)",
+          description: "Provides affordable credit facilities to farmers for land development, farm machinery, and production.",
           category: "Credit",
           benefits: [
-            "Concessional interest rate of 4% per annum upon timely repayment of loans.",
-            "Flexible credit limit based on landholding size, soil quality, and cropping pattern.",
-            "Coverage for crop insurance and low-cost personal accident insurance.",
-            "No collateral required for loans up to ₹1.6 Lakhs."
+            "Flexible repayment schedules aligned with harvest cycles.",
+            "Financing for purchase of tractors and irrigation equipment.",
+            "Competitive interest rates compared to commercial banks."
           ],
-          official_url: "https://www.myscheme.gov.in/schemes/kcc",
-          criteria: { min_farm_size: 0, max_farm_size: null, crops: ["all"], states: ["all"] }
+          official_url: "https://www.afc.co.ke/",
+          criteria: { min_farm_size: 0.1, max_farm_size: null, crops: ["all"], states: ["all"] }
         },
         {
-          id: "pmfby",
-          name: "PM Fasal Bima Yojana",
-          description: "Comprehensive crop insurance scheme protecting farmers against crop losses from natural calamities, pests, and diseases.",
+          id: "klip",
+          name: "Kenya Livestock and Crop Insurance (KLIP)",
+          description: "Index-based insurance to protect farmers against drought and excessive rainfall.",
           category: "Insurance",
           benefits: [
-            "Extremely low premium rates: 1.5% for Rabi crops, 2.0% for Kharif crops, and 5% for commercial/horticultural crops.",
-            "Full claim payout against verified yield losses based on weather and crop-cutting experiments.",
-            "Covers post-harvest losses and localized calamities like hailstorms and landslides."
+            "Payouts triggered automatically by satellite weather data.",
+            "Protects against catastrophic losses due to climate change.",
+            "Subsidized premiums for smallholder farmers."
           ],
-          official_url: "https://pmfby.gov.in/",
-          criteria: { min_farm_size: 0, max_farm_size: null, crops: ["Wheat", "Rice", "Mustard", "Soybean", "Chickpea", "Cotton", "Sugarcane"], states: ["all"] }
+          official_url: "https://kilimo.go.ke/kilimo-bora/",
+          criteria: { min_farm_size: 0, max_farm_size: null, crops: ["Maize", "Livestock", "Wheat", "Beans"], states: ["all"] }
         },
         {
-          id: "soil-health",
-          name: "Soil Health Card",
-          description: "Provides crop-wise fertilizer recommendations based on scientific soil testing, helping farmers optimize crop yields.",
+          id: "kalro-soil",
+          name: "KALRO Soil Testing Services",
+          description: "Scientific soil testing and fertilizer recommendations by the Kenya Agricultural and Livestock Research Organization.",
           category: "Soil",
           benefits: [
-            "Free detailed report of soil nutrient status (12 parameters: N, P, K, pH, etc.).",
-            "Customized dosage recommendations for chemical and organic fertilizers.",
-            "Improves soil fertility and reduces input cost by avoiding over-fertilization."
+            "Accurate analysis of soil pH and essential nutrients.",
+            "Customized fertilizer advice to prevent soil degradation.",
+            "Increases yield while reducing unnecessary fertilizer costs."
           ],
-          official_url: "https://www.soilhealth.dac.gov.in/",
+          official_url: "https://www.kalro.org/",
           criteria: { min_farm_size: 0, max_farm_size: null, crops: ["all"], states: ["all"] }
         },
         {
-          id: "enam",
-          name: "eNAM (National Agriculture Market)",
-          description: "A pan-India electronic trading portal networking existing APMC mandis to create a unified national market for agricultural commodities.",
+          id: "m-farm",
+          name: "M-Farm Digital Marketplace",
+          description: "Connects farmers directly with buyers, providing real-time market prices.",
           category: "Marketplace",
           benefits: [
-            "Direct access to online buyers across the country, cutting middle-men margins.",
-            "Real-time transparent price discovery based on local and national demand.",
-            "Immediate digital payment settlement directly into bank accounts."
+            "Eliminates middlemen by connecting farmers directly to bulk buyers.",
+            "SMS and USSD based system (works on feature phones without internet).",
+            "Provides daily price updates for major crops."
           ],
-          official_url: "https://www.enam.gov.in/",
+          official_url: "https://mfarm.co.ke/",
           criteria: { min_farm_size: 0, max_farm_size: null, crops: ["all"], states: ["all"] }
         },
         {
           id: "fertilizer-subsidy",
-          name: "Fertilizer Subsidy (PM-PRANAM)",
-          description: "Statutory controlled chemical fertilizers like Urea and nutrient-based fertilizers like DAP are provided at heavily subsidized rates.",
+          name: "Kenya Fertilizer Subsidy Program",
+          description: "Government initiative to provide subsidized fertilizer to farmers to lower production costs.",
           category: "Subsidies",
           benefits: [
-            "Urea and DAP available at a fraction of their global market prices.",
-            "Ensures uninterrupted supply of essential nutrients for crop growth.",
-            "Promotes balanced fertilizer usage through PM-PRANAM alternative incentives."
+            "Access to cheaper DAP and CAN fertilizers via the e-voucher system.",
+            "Increased national food security and reduced cost of living.",
+            "Available through NCPB depots."
           ],
-          official_url: "https://www.myscheme.gov.in",
+          official_url: "https://www.kilimo.go.ke/",
           criteria: { min_farm_size: 0, max_farm_size: null, crops: ["all"], states: ["all"] }
         },
         {
-          id: "pmksy",
-          name: "Pradhan Mantri Krishi Sinchayee Yojana",
-          description: "Focuses on developing irrigation infrastructure, water harvesting, and extending high-efficiency micro-irrigation systems to every farm.",
+          id: "nia-irrigation",
+          name: "National Irrigation Authority (NIA)",
+          description: "Focuses on developing irrigation infrastructure and extending micro-irrigation systems.",
           category: "Irrigation",
           benefits: [
-            "Subsidy up to 55% for Small/Marginal farmers and 45% for others on drip and sprinkler irrigation installations.",
-            "Enhances water utilization efficiency ('More crop per drop').",
-            "Reduces weeding costs and power consumption through precise water feeding."
+            "Access to reliable water supply for year-round farming.",
+            "Support for installing drip and sprinkler irrigation systems.",
+            "Reduces reliance on rain-fed agriculture."
           ],
-          official_url: "https://pmksy.gov.in/",
+          official_url: "https://www.irrigation.go.ke/",
           criteria: { min_farm_size: 0.1, max_farm_size: null, crops: ["all"], states: ["all"] }
         }
       ];
+
       if (category && category.toLowerCase() !== 'all') {
-        return mockDb.filter(s => s.category.toLowerCase() === category.toLowerCase());
+        return kenyanMockDb.filter(s => s.category.toLowerCase() === category.toLowerCase());
       }
-      return mockDb;
+      return kenyanMockDb;
     }
   }
 };

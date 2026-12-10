@@ -7,8 +7,8 @@ const footerLinks = [
     links: [
       { label: 'Features', path: '/features' },
       { label: 'Marketplace', path: '/marketplace' },
-      { label: 'Farmer Dashboard', path: '/farmer-dashboard' },
-      { label: 'Buyer Dashboard', path: '/buyer-dashboard' },
+      { label: 'Farmer Dashboard', path: '/dashboard/farmer' },
+      { label: 'Buyer Dashboard', path: '/dashboard/buyer' },
     ],
   },
   {
@@ -47,24 +47,24 @@ export default function Footer() {
                 <Sprout className="w-5 h-5 text-white" />
               </div>
               <span className="font-heading text-xl font-bold">
-                KISAN<span className="text-terracotta-light">MITRA</span>
+                MKULIMA<span className="text-terracotta-light">TRADE</span>
               </span>
             </Link>
             <p className="text-white/50 text-sm leading-relaxed max-w-sm mb-6">
-              Your Digital Saathi in the Field. From precision farming to secure selling — empowering Indian agriculture with IoT, AI, and trust.
+              Connecting Kenyan farmers directly to local buyers and international importers. From precision farming to secure exports — eliminating the middleman.
             </p>
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5 text-sm text-white/40">
                 <Mail className="w-4 h-4 text-terracotta-light" />
-                <span>hello@kisanmitra.in</span>
+                <span>hello@mkulimatrade.co.ke</span>
               </div>
               <div className="flex items-center gap-2.5 text-sm text-white/40">
                 <Phone className="w-4 h-4 text-terracotta-light" />
-                <span>1800-KISAN-00</span>
+                <span>+254 700 000 000</span>
               </div>
               <div className="flex items-center gap-2.5 text-sm text-white/40">
                 <MapPin className="w-4 h-4 text-terracotta-light" />
-                <span>New Delhi, India</span>
+                <span>Nairobi, Kenya</span>
               </div>
             </div>
           </div>
@@ -94,14 +94,14 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="py-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs text-white/30">
-            © {new Date().getFullYear()} KISAN MITRA. Built for Indian Agriculture.
+            © {new Date().getFullYear()} MKULIMATRADE. Built for Kenyan Agriculture.
           </p>
           <div className="flex items-center gap-4 text-xs text-white/30">
-            <span>08 Languages</span>
+            <span>English & Kiswahili</span>
             <span className="w-1 h-1 bg-white/20 rounded-full" />
             <span>Voice Enabled</span>
             <span className="w-1 h-1 bg-white/20 rounded-full" />
-            <span>Secure Payments</span>
+            <span>M-Pesa & Stripe</span>
           </div>
         </div>
       </div>

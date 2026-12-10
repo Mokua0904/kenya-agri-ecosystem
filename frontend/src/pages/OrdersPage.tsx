@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ordersApi, parseOrderAmount, ORDER_STATUS_LABEL } from '../utils/api';
 import type { ApiOrder, OrderStatus } from '../utils/api';
+import { Clock, CheckCircle2, Settings, Truck, Package, Leaf, XCircle } from 'lucide-react';
 
 // ── Status config ──────────────────────────────────────────────────
 const STATUS_STEPS: OrderStatus[] = [
@@ -16,29 +17,27 @@ const STATUS_STEPS: OrderStatus[] = [
 
 const STATUS_META: Record<
   OrderStatus,
-  { color: string; bg: string; icon: string }
+  { color: string; bg: string; icon: React.ReactNode }
 > = {
-  PENDING:          { color: '#b45309', bg: '#fef3c7', icon: '🕐' },
-  CONFIRMED:        { color: '#0369a1', bg: '#e0f2fe', icon: '✅' },
-  PROCESSING:       { color: '#7c3aed', bg: '#ede9fe', icon: '⚙️' },
-  SHIPPED:          { color: '#0891b2', bg: '#cffafe', icon: '🚚' },
-  OUT_FOR_DELIVERY: { color: '#d97706', bg: '#fef9c3', icon: '📦' },
-  DELIVERED:        { color: '#16a34a', bg: '#dcfce7', icon: '🌾' },
-  CANCELLED:        { color: '#dc2626', bg: '#fee2e2', icon: '✕'  },
+  PENDING:          { color: '#b45309', bg: '#fef3c7', icon: <Clock size={12} /> },
+  CONFIRMED:        { color: '#0369a1', bg: '#e0f2fe', icon: <CheckCircle2 size={12} /> },
+  PROCESSING:       { color: '#7c3aed', bg: '#ede9fe', icon: <Settings size={12} /> },
+  SHIPPED:          { color: '#0891b2', bg: '#cffafe', icon: <Truck size={12} /> },
+  OUT_FOR_DELIVERY: { color: '#d97706', bg: '#fef9c3', icon: <Package size={12} /> },
+  DELIVERED:        { color: '#16a34a', bg: '#dcfce7', icon: <Leaf size={12} /> },
+  CANCELLED:        { color: '#dc2626', bg: '#fee2e2', icon: <XCircle size={12} /> },
 };
 
 // ── Helpers ────────────────────────────────────────────────────────
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', {
+  return new Date(iso).toLocaleDateString('en-KE', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
 }
 
 function formatCurrency(amount: string) {
   const n = parseOrderAmount(amount);
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR', maximumFractionDigits: 2,
-  }).format(n);
+  return `KSh ${n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function getStepIndex(status: OrderStatus) {
@@ -51,12 +50,12 @@ function StatusBadge({ status }: { status: OrderStatus }) {
   const meta = STATUS_META[status];
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: '4px',
-      padding: '3px 10px', borderRadius: '20px', fontSize: '12px',
+      display: 'inline-flex', alignItems: 'center', gap: '6px',
+      padding: '4px 10px', borderRadius: '20px', fontSize: '12px',
       fontWeight: 600, letterSpacing: '0.02em',
       color: meta.color, background: meta.bg,
     }}>
-      <span style={{ fontSize: '11px' }}>{meta.icon}</span>
+      {meta.icon}
       {ORDER_STATUS_LABEL[status]}
     </span>
   );
@@ -81,12 +80,12 @@ function ProgressTracker({ status }: { status: OrderStatus }) {
               background: done ? meta.color : '#e5e7eb',
               border: active ? `3px solid ${meta.color}` : '2px solid transparent',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: active ? '13px' : '10px',
+              color: '#fff',
               transition: 'all 0.3s ease',
               flexShrink: 0,
               boxShadow: active ? `0 0 0 4px ${meta.bg}` : 'none',
             }}>
-              {done ? (active ? meta.icon : '✓') : ''}
+              {done ? (active ? meta.icon : <CheckCircle2 size={12} />) : null}
             </div>
             {/* line */}
             {i < STATUS_STEPS.length - 1 && (
@@ -197,13 +196,13 @@ function OrderCard({
               background: '#f0fdf4', borderRadius: '8px',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             }}>
-              <span style={{ fontSize: '12px', color: '#166534', fontWeight: 600 }}>
-                💳 {order.payment.payment_method || 'Payment'}
+              <span style={{ fontSize: '12px', color: '#166534', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <CheckCircle2 size={14} /> {order.payment.payment_method || 'Payment'}
               </span>
               <span style={{
                 fontSize: '11px', padding: '2px 8px', borderRadius: '12px',
-                background: order.payment.status === 'PAID' ? '#dcfce7' : '#fef9c3',
-                color: order.payment.status === 'PAID' ? '#166534' : '#854d0e',
+                background: order.payment.status === 'PAID' || order.payment.status === 'SUCCESS' ? '#dcfce7' : '#fef9c3',
+                color: order.payment.status === 'PAID' || order.payment.status === 'SUCCESS' ? '#166534' : '#854d0e',
                 fontWeight: 600,
               }}>
                 {order.payment.status}
@@ -254,12 +253,14 @@ function EmptyOrders() {
       textAlign: 'center', padding: '60px 24px',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px',
     }}>
-      <div style={{ fontSize: '56px', lineHeight: 1 }}>🌾</div>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
+        <Leaf size={56} color="#9c8c6e" />
+      </div>
       <p style={{ fontFamily: "'Playfair Display', serif", fontSize: '22px', fontWeight: 700, color: '#1c160e', margin: 0 }}>
         No orders yet
       </p>
       <p style={{ color: '#9c8c6e', fontSize: '14px', margin: 0, maxWidth: '280px' }}>
-        Head to the marketplace and place your first order with local farmers.
+        Head to the marketplace and place your first order with Kenyan farmers.
       </p>
       <button
         onClick={() => navigate('/marketplace')}
@@ -279,10 +280,10 @@ function EmptyOrders() {
 // ── Filter bar ────────────────────────────────────────────────────
 const FILTER_OPTIONS: { label: string; value: OrderStatus | 'ALL' }[] = [
   { label: 'All',           value: 'ALL'           },
-  { label: '🕐 Pending',    value: 'PENDING'        },
-  { label: '🚚 Shipped',    value: 'SHIPPED'        },
-  { label: '🌾 Delivered',  value: 'DELIVERED'      },
-  { label: '✕ Cancelled',  value: 'CANCELLED'      },
+  { label: 'Pending',       value: 'PENDING'       },
+  { label: 'Shipped',       value: 'SHIPPED'       },
+  { label: 'Delivered',     value: 'DELIVERED'     },
+  { label: 'Cancelled',     value: 'CANCELLED'     },
 ];
 
 // ── Main page ─────────────────────────────────────────────────────
@@ -387,8 +388,9 @@ export default function OrdersPage() {
             <div style={{
               padding: '16px', background: '#fee2e2', borderRadius: '10px',
               color: '#dc2626', fontSize: '14px', fontWeight: 500,
+              display: 'flex', alignItems: 'center', gap: '8px'
             }}>
-              ⚠️ {error}
+              <XCircle size={18} /> {error}
             </div>
           )}
 

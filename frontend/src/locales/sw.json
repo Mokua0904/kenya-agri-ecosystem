@@ -1,0 +1,20 @@
+{
+  "nav": {
+    "home": "Nyumbani",
+    "features": "Vipengele",
+    "marketplace": "Soko"
+  },
+  "common": {
+    "loading": "Inapakia...",
+    "verified": "Imethibitishwa",
+    "close": "Funga"
+  },
+  "home": {
+    "joinFarmer": "Jiunge kama Mkulima",
+    "joinBuyer": "Jiunge kama Mnunuzi / Mwagizaji",
+    "watchDemo": "Tazama Demo",
+    "voiceSupported": "Sauti Inatumika",
+    "languages": "English & Kiswahili",
+    "securePayments": "Malipo ya M-Pesa na Stripe"
+  }
+}

@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getFarmerAnalytics } from "../utils/api";
 import type { FarmerAnalytics } from "../types";
+import { BarChart3, AlertTriangle, Loader2 } from "lucide-react";
 
 export default function FarmerAnalyticsWidget() {
   const { token } = useAuth();
@@ -24,41 +25,73 @@ export default function FarmerAnalyticsWidget() {
       .finally(() => setLoading(false));
   }, [token]);
 
-  if (loading) return <div style={styles.card}><p style={styles.muted}>Loading analytics…</p></div>;
-  if (error) return <div style={styles.card}><p style={styles.error}>⚠️ {error}</p></div>;
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl border border-border p-6 flex items-center justify-center min-h-[200px]">
+        <div className="flex flex-col items-center gap-3 text-muted">
+          <Loader2 className="w-8 h-8 animate-spin text-terracotta" />
+          <p className="text-sm font-medium">Loading analytics…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-2xl border border-border p-6">
+        <div className="bg-danger/5 border border-danger/20 rounded-xl p-4 flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
+          <p className="text-danger text-sm font-semibold">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!data) return null;
 
-  // ── derive display values (adjust keys when you know the real shape) ────────
-  const totalSales = data.total_sales ?? "—";
-  const totalRevenue = data.total_revenue != null
-    ? `₹${Number(data.total_revenue).toLocaleString("en-IN")}`
-    : "—";
+  // ── derive display values ──────────────────────────────────────────
+  // Note: Handling both total_sales (legacy) and total_sales (new types.ts)
+  const totalSales = data.total_sales ?? 0;
+  
+  // Using the new types which has `revenue`, falling back to raw if needed
+  const rawRevenue = data.revenue ?? (data as any).total_revenue;
+  const totalRevenue = rawRevenue != null
+    ? `KSh ${Number(rawRevenue).toLocaleString("en-KE")}`
+    : "KSh 0";
+    
   const lowStock = data.low_stock_alerts ?? [];
 
   return (
-    <div style={styles.wrapper}>
-      <h3 style={styles.heading}>📊 Sales Analytics</h3>
+    <div className="bg-white rounded-2xl border border-border p-6 shadow-xs mb-8">
+      <h3 className="font-heading text-lg font-bold text-black mb-5 flex items-center gap-2">
+        <BarChart3 className="w-5 h-5 text-terracotta" /> Sales Analytics
+      </h3>
 
       {/* KPI row */}
-      <div style={styles.kpiRow}>
-        <div style={styles.kpiCard}>
-          <span style={styles.kpiLabel}>Total Sales</span>
-          <span style={styles.kpiValue}>{String(totalSales)}</span>
+      <div className="flex flex-wrap gap-4 mb-5">
+        <div className="flex-1 min-w-[140px] bg-offwhite border border-border rounded-xl p-4 flex flex-col gap-1 shadow-2xs">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
+            Total Sales
+          </span>
+          <span className="font-heading text-2xl font-bold text-black">
+            {String(totalSales)}
+          </span>
         </div>
-        <div style={styles.kpiCard}>
-          <span style={styles.kpiLabel}>Total Revenue</span>
-          <span style={{ ...styles.kpiValue, color: "#16a34a" }}>
+        
+        <div className="flex-1 min-w-[140px] bg-offwhite border border-border rounded-xl p-4 flex flex-col gap-1 shadow-2xs">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
+            Total Revenue
+          </span>
+          <span className="font-heading text-2xl font-bold text-sage">
             {totalRevenue}
           </span>
         </div>
-        <div style={styles.kpiCard}>
-          <span style={styles.kpiLabel}>Low Stock Items</span>
-          <span
-            style={{
-              ...styles.kpiValue,
-              color: lowStock.length > 0 ? "#dc2626" : "#16a34a",
-            }}
-          >
+        
+        <div className="flex-1 min-w-[140px] bg-offwhite border border-border rounded-xl p-4 flex flex-col gap-1 shadow-2xs">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
+            Low Stock Items
+          </span>
+          <span className={`font-heading text-2xl font-bold ${lowStock.length > 0 ? "text-danger" : "text-sage"}`}>
             {lowStock.length}
           </span>
         </div>
@@ -66,13 +99,15 @@ export default function FarmerAnalyticsWidget() {
 
       {/* Low stock alerts */}
       {lowStock.length > 0 && (
-        <div style={styles.alertBox}>
-          <p style={styles.alertTitle}>⚠️ Low Stock Alerts</p>
-          <ul style={styles.alertList}>
+        <div className="bg-danger/5 border border-danger/20 rounded-xl p-4">
+          <p className="text-xs font-bold text-danger mb-3 flex items-center gap-1.5 uppercase tracking-wide">
+            <AlertTriangle className="w-4 h-4" /> Low Stock Alerts
+          </p>
+          <ul className="flex flex-col gap-2 m-0 p-0 list-none">
             {lowStock.map((item: any) => (
-              <li key={item.product_id} style={styles.alertItem}>
-                <span style={styles.alertName}>{item.product_name}</span>
-                <span style={styles.alertBadge}>
+              <li key={item.product_id} className="flex justify-between items-center text-sm">
+                <span className="text-dark font-medium">{item.name || item.product_name || `Product #${item.product_id}`}</span>
+                <span className="bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                   {item.stock} left
                 </span>
               </li>
@@ -82,104 +117,11 @@ export default function FarmerAnalyticsWidget() {
       )}
 
       {/* Raw fallback if API returns unexpected shape */}
-      {!data.total_sales && !data.total_revenue && data.raw && (
-        <pre style={styles.raw}>{String(data.raw)}</pre>
+      {!data.total_sales && !data.revenue && (data as any).raw && (
+        <pre className="bg-offwhite border border-border rounded-xl p-3 text-xs text-muted overflow-x-auto mt-4">
+          {String((data as any).raw)}
+        </pre>
       )}
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: {
-    background: "#fff",
-    borderRadius: 14,
-    border: "1px solid #e5e7eb",
-    padding: 24,
-    marginBottom: 28,
-  },
-  heading: {
-    fontSize: 18,
-    fontWeight: 700,
-    color: "#111827",
-    margin: "0 0 18px",
-  },
-  kpiRow: {
-    display: "flex",
-    gap: 14,
-    flexWrap: "wrap",
-    marginBottom: 20,
-  },
-  kpiCard: {
-    flex: "1 1 140px",
-    background: "#f9fafb",
-    borderRadius: 10,
-    padding: "14px 18px",
-    display: "flex",
-    flexDirection: "column",
-    gap: 4,
-    border: "1px solid #f3f4f6",
-  },
-  kpiLabel: {
-    fontSize: 12,
-    fontWeight: 600,
-    color: "#9ca3af",
-    textTransform: "uppercase",
-    letterSpacing: "0.06em",
-  },
-  kpiValue: {
-    fontSize: 26,
-    fontWeight: 800,
-    color: "#111827",
-    lineHeight: 1.2,
-  },
-  alertBox: {
-    background: "#fef2f2",
-    border: "1px solid #fecaca",
-    borderRadius: 10,
-    padding: 16,
-  },
-  alertTitle: {
-    fontWeight: 700,
-    color: "#991b1b",
-    margin: "0 0 10px",
-    fontSize: 14,
-  },
-  alertList: {
-    listStyle: "none",
-    margin: 0,
-    padding: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: 6,
-  },
-  alertItem: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    fontSize: 14,
-  },
-  alertName: {
-    color: "#374151",
-    fontWeight: 500,
-  },
-  alertBadge: {
-    background: "#dc2626",
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: 700,
-    padding: "2px 10px",
-    borderRadius: 999,
-  },
-  raw: {
-    background: "#f3f4f6",
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 12,
-    color: "#374151",
-    overflowX: "auto",
-    margin: 0,
-  },
-  card: { padding: 16 },
-  muted: { color: "#9ca3af", fontSize: 14 },
-  error: { color: "#dc2626", fontSize: 14 },
-};

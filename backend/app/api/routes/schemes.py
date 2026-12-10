@@ -5,71 +5,70 @@ router = APIRouter()
 
 SCHEMES_DATABASE = [
     {
-        "id": "pm-kisan",
-        "name": "PM Kisan Samman Nidhi",
-        "description": "Direct income support of ₹6,000 per year in three equal installments to all landholding farmer families across India.",
-        "category": "Income Support",
-        "benefits": [
-            "₹6,000 per year paid in three equal installments of ₹2,000 directly into the bank accounts of farmers.",
-            "100% funding from the Central Government of India.",
-            "Helps meet financial requirements for agriculture inputs and household needs."
-        ],
-        "official_url": "https://pmkisan.gov.in/",
-        "criteria": {
-            "min_farm_size": 0.01,
-            "max_farm_size": None,
-            "crops": ["all"],
-            "states": ["all"]
-        }
-    },
-    {
-        "id": "kcc",
-        "name": "Kisan Credit Card (KCC)",
-        "description": "Concessional and timely credit for farmers to meet their cultivation, post-harvest, and household consumption needs.",
+        "id": "afc-loans",
+        "name": "Agricultural Finance Corporation (AFC) Loans",
+        "description": "Provides affordable credit facilities to farmers for land development, farm machinery, and agricultural production.",
         "category": "Credit",
         "benefits": [
-            "Concessional interest rate of 4% per annum upon timely repayment of loans.",
-            "Flexible credit limit based on landholding size, soil quality, and cropping pattern.",
-            "Coverage for crop insurance and low-cost personal accident insurance.",
-            "No collateral required for loans up to ₹1.6 Lakhs."
+            "Flexible repayment schedules aligned with harvest cycles.",
+            "Financing for purchase of tractors, irrigation equipment, and seeds.",
+            "Competitive interest rates compared to commercial banks."
         ],
-        "official_url": "https://www.myscheme.gov.in/schemes/kcc",
+        "official_url": "https://www.afc.co.ke/",
+        "criteria": {
+            "min_farm_size": 0.1,
+            "max_farm_size": None,
+            "crops": ["all"],
+            "states": ["all"] # Using 'states' to map to Kenyan Counties
+        }
+    },
+    {
+        "id": "kilimo-bora",
+        "name": "Kilimo Bora Program",
+        "description": "An initiative aimed at increasing agricultural productivity and income for smallholder farmers through access to quality inputs and markets.",
+        "category": "Income Support",
+        "benefits": [
+            "Access to subsidized fertilizer and certified seeds.",
+            "Training on modern farming techniques and climate-smart agriculture.",
+            "Linkages to reliable markets and off-takers."
+        ],
+        "official_url": "https://www.kilimo.go.ke/",
         "criteria": {
             "min_farm_size": 0.0,
             "max_farm_size": None,
-            "crops": ["all"],
+            "crops": ["Maize", "Beans", "Rice", "Potatoes"],
             "states": ["all"]
         }
     },
     {
-        "id": "pmfby",
-        "name": "PM Fasal Bima Yojana",
-        "description": "Comprehensive crop insurance scheme protecting farmers against crop losses from natural calamities, pests, and diseases.",
+        "id": "klip",
+        "name": "Kenya Livestock and Crop Insurance (KLIP)",
+        "description": "A public-private partnership providing index-based insurance to protect farmers against drought and excessive rainfall.",
         "category": "Insurance",
         "benefits": [
-            "Extremely low premium rates: 1.5% for Rabi crops, 2.0% for Kharif crops, and 5% for commercial/horticultural crops.",
-            "Full claim payout against verified yield losses based on weather and crop-cutting experiments.",
-            "Covers post-harvest losses and localized calamities like hailstorms and landslides."
+            "Payouts triggered automatically by satellite weather data (no need for farm visits).",
+            "Protects against catastrophic losses due to climate change.",
+            "Subsidized premiums for smallholder farmers."
         ],
-        "official_url": "https://pmfby.gov.in/",
+        "official_url": "https://kilimo.go.ke/kilimo-bora/",
         "criteria": {
             "min_farm_size": 0.0,
             "max_farm_size": None,
-            "crops": ["Wheat", "Rice", "Mustard", "Soybean", "Chickpea", "Cotton", "Sugarcane"],
+            "crops": ["Maize", "Livestock", "Wheat", "Beans"],
             "states": ["all"]
         }
     },
     {
-        "id": "soil-health",
-        "name": "Soil Health Card",
-        "description": "Provides crop-wise fertilizer recommendations based on scientific soil testing, helping farmers optimize crop yields.",
+        "id": "kalro-soil",
+        "name": "KALRO Soil Testing Services",
+        "description": "Kenya Agricultural and Livestock Research Organization provides scientific soil testing and fertilizer recommendations.",
         "category": "Soil",
         "benefits": [
-            "Free detailed report of soil nutrient status (12 parameters: N, P, K, pH, etc.).",
-            "Customized dosage recommendations for chemical and organic fertilizers.",
-            "Improves soil fertility and reduces input cost by avoiding over-fertilization."
+            "Accurate analysis of soil pH, organic carbon, and essential nutrients.",
+            "Customized fertilizer advice to prevent soil degradation.",
+            "Increases yield while reducing unnecessary fertilizer costs."
         ],
-        "official_url": "https://www.soilhealth.dac.gov.in/",
+        "official_url": "https://www.kalro.org/",
         "criteria": {
             "min_farm_size": 0.0,
             "max_farm_size": None,
@@ -78,16 +77,16 @@ SCHEMES_DATABASE = [
         }
     },
     {
-        "id": "enam",
-        "name": "eNAM (National Agriculture Market)",
-        "description": "A pan-India electronic trading portal networking existing APMC mandis to create a unified national market for agricultural commodities.",
+        "id": "m-farm",
+        "name": "M-Farm (Digital Marketplace)",
+        "description": "A Kenyan agritech platform that connects farmers directly with buyers, providing real-time market prices.",
         "category": "Marketplace",
         "benefits": [
-            "Direct access to online buyers across the country, cutting middle-men margins.",
-            "Real-time transparent price discovery based on local and national demand.",
-            "Immediate digital payment settlement directly into bank accounts."
+            "Eliminates middlemen by connecting farmers directly to bulk buyers.",
+            "SMS and USSD based system (works on feature phones without internet).",
+            "Provides daily price updates for major crops across different regions."
         ],
-        "official_url": "https://www.enam.gov.in/",
+        "official_url": "https://mfarm.co.ke/",
         "criteria": {
             "min_farm_size": 0.0,
             "max_farm_size": None,
@@ -97,15 +96,15 @@ SCHEMES_DATABASE = [
     },
     {
         "id": "fertilizer-subsidy",
-        "name": "Fertilizer Subsidy (PM-PRANAM)",
-        "description": "Statutory controlled chemical fertilizers like Urea and nutrient-based fertilizers like DAP are provided at heavily subsidized rates.",
+        "name": "Kenya Fertilizer Subsidy Program",
+        "description": "Government initiative to provide subsidized fertilizer to farmers to lower the cost of food production.",
         "category": "Subsidies",
         "benefits": [
-            "Urea and DAP available at a fraction of their global market prices.",
-            "Ensures uninterrupted supply of essential nutrients for crop growth.",
-            "Promotes balanced fertilizer usage through PM-PRANAM alternative incentives."
+            "Access to cheaper DAP and CAN fertilizers via the e-voucher system.",
+            "Increased national food security and reduced cost of living.",
+            "Available through National Cereals and Produce Board (NCPB) depots."
         ],
-        "official_url": "https://www.myscheme.gov.in",
+        "official_url": "https://www.kilimo.go.ke/",
         "criteria": {
             "min_farm_size": 0.0,
             "max_farm_size": None,
@@ -114,16 +113,16 @@ SCHEMES_DATABASE = [
         }
     },
     {
-        "id": "pmksy",
-        "name": "Pradhan Mantri Krishi Sinchayee Yojana",
-        "description": "Focuses on developing irrigation infrastructure, water harvesting, and extending high-efficiency micro-irrigation systems to every farm.",
+        "id": "nia-irrigation",
+        "name": "National Irrigation Authority (NIA) Programs",
+        "description": "Focuses on developing irrigation infrastructure and extending micro-irrigation systems to farmers.",
         "category": "Irrigation",
         "benefits": [
-            "Subsidy up to 55% for Small/Marginal farmers and 45% for others on drip and sprinkler irrigation installations.",
-            "Enhances water utilization efficiency ('More crop per drop').",
-            "Reduces weeding costs and power consumption through precise water feeding."
+            "Access to reliable water supply for year-round farming.",
+            "Support for installing drip and sprinkler irrigation systems.",
+            "Reduces reliance on rain-fed agriculture, mitigating drought risks."
         ],
-        "official_url": "https://pmksy.gov.in/",
+        "official_url": "https://www.irrigation.go.ke/",
         "criteria": {
             "min_farm_size": 0.1,
             "max_farm_size": None,
@@ -136,7 +135,7 @@ SCHEMES_DATABASE = [
 @router.get("")
 def get_schemes(category: Optional[str] = None):
     """
-    Get a list of all Indian agricultural schemes, optionally filtered by category.
+    Get a list of all Kenyan agricultural schemes, optionally filtered by category.
     """
     if category and category.lower() != "all":
         filtered = [s for s in SCHEMES_DATABASE if s["category"].lower() == category.lower()]

@@ -3,9 +3,9 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import ReviewSection from '../components/ReviewSection';
 import {
   Star, MapPin, CheckCircle2, Users, Leaf, Bug, Microscope,
-  Droplets, Shield, CreditCard, Truck,
+  Droplets, Shield, CreditCard, Truck, Globe,
   ArrowLeft, MessageSquare, Calendar, Package, TrendingUp,
-  ChevronRight, Download, Phone, Loader2, ShoppingCart, Plus, Minus
+  ChevronRight, Download, Phone, Loader2, ShoppingCart, Plus, Minus, FileCheck
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -22,7 +22,7 @@ export default function ListingDetail() {
   
   const [activeTab, setActiveTab] = useState<'details' | 'quality' | 'farmer'>('details');
   const [showOffer, setShowOffer] = useState(false);
-  const [offerPrice, setOfferPrice] = useState('2250');
+  const [offerPrice, setOfferPrice] = useState('0');
   const [offerSubmitted, setOfferSubmitted] = useState(false);
   const [selectedQty, setSelectedQty] = useState(1);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -38,14 +38,19 @@ export default function ListingDetail() {
         if (!response.ok) throw new Error('Product not found');
         const data = await response.json();
         setProduct(data);
-        // Set dynamic offer price to 95% of listing price as a reasonable starting offer
+        
+        // Set dynamic offer price to 95% of listing price
         const priceVal = parseFloat(data.price_per_unit) || 0;
         setOfferPrice(Math.round(priceVal * 0.95).toString());
+        
+        // Enforce Minimum Order Quantity for B2B
+        const moq = parseFloat(data.min_order_quantity) || 1;
         const stockVal = parseFloat(data.stock_quantity) || 0;
+        
         if (stockVal <= 0) {
           setSelectedQty(0);
         } else {
-          setSelectedQty(1);
+          setSelectedQty(Math.min(stockVal, moq));
         }
       } catch (err: any) {
         setError(err.message || 'Failed to load product details');
@@ -62,17 +67,18 @@ export default function ListingDetail() {
       return `http://localhost:8000${p.image_url}`;
     }
     const name = p.name.toLowerCase();
-    if (name.includes('wheat')) return 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=1200&q=80';
-    if (name.includes('rice')) return 'https://images.unsplash.com/photo-1536304993881-070a87e2ffab?w=1200&q=80';
-    if (name.includes('mustard')) return 'https://images.unsplash.com/photo-1501004318776-cd2ba4e68be1?w=1200&q=80';
-    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200&q=80';
+    if (name.includes('maize') || name.includes('corn')) return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=1200&q=80';
+    if (name.includes('tea')) return 'https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=1200&q=80';
+    if (name.includes('coffee')) return 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=1200&q=80';
+    if (name.includes('avocado')) return 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=1200&q=80';
+    return 'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1200&q=80';
   };
 
   const formatHarvestDate = (dateStr?: string) => {
     if (!dateStr) return 'Ready to Ship';
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      return d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short' });
     } catch {
       return dateStr;
     }
@@ -97,10 +103,14 @@ export default function ListingDetail() {
 
   const price = parseFloat(product.price_per_unit) || 0;
   const stock = parseFloat(product.stock_quantity) || 0;
+  const moq = parseFloat(product.min_order_quantity) || 1;
   const totalValue = price * selectedQty;
-  const estTransport = Math.round(totalValue * 0.045) || 1800; // 4.5% of total value or default ₹1800
+  
+  // B2B Logistics Estimate (e.g., 4.5% of total value or a base KSh 15,000 for bulk transport)
+  const estTransport = Math.round(totalValue * 0.045) || 15000; 
   const netTotal = totalValue + estTransport;
 
+  const isMoqMet = selectedQty >= moq;
 
   const handleAddToCart = async () => {
     setCartError(null);
@@ -111,21 +121,23 @@ export default function ListingDetail() {
       return;
     }
     
-    if (role !== 'buyer' && role !== 'farmer') {
-      setCartError('Please log in as a Buyer or Farmer to add items to the cart.');
+    // Importers, Buyers, and Farmers can buy
+    if (role !== 'buyer' && role !== 'farmer' && role !== 'importer') {
+      setCartError('Please log in as a Buyer or Importer to purchase.');
+      return;
+    }
+    
+    if (!isMoqMet) {
+      setCartError(`Minimum order quantity is ${moq} ${product.unit_of_measure}.`);
       return;
     }
     
     try {
       await addItem(product.product_id, selectedQty);
       setCartSuccess(true);
-      
-      // Auto dismiss success toast
-      setTimeout(() => {
-        setCartSuccess(false);
-      }, 3000);
+      setTimeout(() => setCartSuccess(false), 3000);
     } catch (err: any) {
-      setCartError(err.message || 'Failed to add item to cart. Please try again.');
+      setCartError(err.message || 'Failed to add item to cart.');
     }
   };
 
@@ -137,8 +149,13 @@ export default function ListingDetail() {
       return;
     }
     
-    if (role !== 'buyer' && role !== 'farmer') {
-      setCartError('Please log in as a Buyer or Farmer to purchase items.');
+    if (role !== 'buyer' && role !== 'farmer' && role !== 'importer') {
+      setCartError('Please log in as a Buyer or Importer to purchase.');
+      return;
+    }
+
+    if (!isMoqMet) {
+      setCartError(`Minimum order quantity is ${moq} ${product.unit_of_measure}.`);
       return;
     }
     
@@ -165,24 +182,26 @@ export default function ListingDetail() {
         </div>
 
         <div className="grid lg:grid-cols-12 gap-6 lg:gap-8">
-          {/* Left */}
+          {/* Left Column */}
           <div className="lg:col-span-7">
             <div className="bg-white rounded-2xl shadow-xs border border-border overflow-hidden mb-6">
               {/* Image header */}
               <div className="relative h-56 md:h-72 overflow-hidden">
                 <img src={getImageUrl(product)} alt={product.name} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                <div className="absolute top-4 right-4 flex gap-2">
-                  {product.farming_method?.toLowerCase() === 'organic' && (
+                <div className="absolute top-4 right-4 flex gap-2 flex-wrap justify-end">
+                  {product.is_organic && (
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-sage text-xs text-white rounded-full font-semibold shadow-sm">
-                      <Leaf className="w-3.5 h-3.5" /> Organic
+                      <Leaf className="w-3.5 h-3.5" /> Organic Certified
+                    </span>
+                  )}
+                  {product.export_ready && (
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-xs text-white rounded-full font-semibold shadow-sm">
+                      <Globe className="w-3.5 h-3.5" /> Export Ready
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/20 rounded-full text-xs text-white backdrop-blur-sm">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Verified
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/20 rounded-full text-xs text-white backdrop-blur-sm">
-                    <Microscope className="w-3.5 h-3.5" /> Soil Report
                   </span>
                 </div>
                 <div className="absolute bottom-4 left-6">
@@ -194,9 +213,9 @@ export default function ListingDetail() {
               {/* Quick Info */}
               <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-light">
                 {[
-                  { label: 'Quantity', value: `${stock} ${product.unit_of_measure || 'Units'}`, icon: Package },
-                  { label: 'Price', value: `₹${price.toLocaleString('en-IN')}/${product.unit_of_measure ? (product.unit_of_measure.toLowerCase().startsWith('q') ? 'q' : product.unit_of_measure.toLowerCase()) : 'unit'}`, icon: TrendingUp },
-                  { label: 'Grade', value: product.average_rating >= 4.5 ? 'A+' : product.average_rating >= 4.0 ? 'A' : 'B', icon: CheckCircle2 },
+                  { label: 'Available Stock', value: `${stock} ${product.unit_of_measure || 'Units'}`, icon: Package },
+                  { label: 'Price', value: `KSh ${price.toLocaleString('en-KE')}/${product.unit_of_measure ? (product.unit_of_measure.toLowerCase().startsWith('q') ? 'q' : product.unit_of_measure.toLowerCase()) : 'unit'}`, icon: TrendingUp },
+                  { label: 'Min. Order (MOQ)', value: `${moq} ${product.unit_of_measure}`, icon: FileCheck },
                   { label: 'Harvest', value: formatHarvestDate(product.harvest_date), icon: Calendar },
                 ].map((item, i) => (
                   <div key={i} className="p-4 text-center">
@@ -209,13 +228,13 @@ export default function ListingDetail() {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-4">
+            <div className="flex gap-2 mb-4 overflow-x-auto">
               {[
-                { key: 'details' as const, label: 'Farm Details' },
+                { key: 'details' as const, label: 'Product Details' },
                 { key: 'quality' as const, label: 'Quality Data' },
                 { key: 'farmer' as const, label: 'Farmer Profile' },
               ].map((tab) => (
-                <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all border ${activeTab === tab.key ? 'bg-terracotta text-white shadow-md border-terracotta' : 'bg-white text-dark hover:bg-light shadow-xs border-border'}`}>
+                <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all border whitespace-nowrap ${activeTab === tab.key ? 'bg-terracotta text-white shadow-md border-terracotta' : 'bg-white text-dark hover:bg-light shadow-xs border-border'}`}>
                   {tab.label}
                 </button>
               ))}
@@ -228,34 +247,15 @@ export default function ListingDetail() {
                   <div className="grid sm:grid-cols-2 gap-3">
                     {[
                       { label: 'Variety / Product Name', value: product.name },
-                      { label: 'Farming Method', value: product.farming_method || 'Traditional' },
-                      { label: 'Irrigation Source', value: 'Tubewell + Canal' },
-                      { label: 'Expected/Harvest Date', value: product.harvest_date ? new Date(product.harvest_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Ready for dispatch' },
+                      { label: 'Farming Method', value: product.is_organic ? 'Organic' : (product.farming_method || 'Traditional') },
+                      { label: 'Certifications', value: product.certifications || 'None listed' },
+                      { label: 'Expected/Harvest Date', value: product.harvest_date ? new Date(product.harvest_date).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Ready for dispatch' },
                       { label: 'Shelf Life', value: product.shelf_life_days ? `${product.shelf_life_days} Days` : 'N/A' },
-                      { label: 'Description', value: product.description || 'Verified high quality yield harvested under expert supervision.' },
+                      { label: 'Description', value: product.description || 'Verified high-quality yield harvested under expert supervision.' },
                     ].map((item, i) => (
                       <div key={i} className="bg-offwhite rounded-xl p-4 border border-light">
                         <p className="text-xs text-muted mb-1">{item.label}</p>
                         <p className="text-sm font-semibold text-black break-words">{item.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <h4 className="font-heading text-base font-semibold text-black mt-8 mb-4 flex items-center gap-2">
-                    <Bug className="w-5 h-5 text-terracotta" /> Pest History
-                  </h4>
-                  <div className="space-y-3">
-                    {[
-                      { pest: 'Armyworm', date: 'Jan 15, 2025', action: 'Biopesticide applied', resolved: true },
-                      { pest: 'Aphids', date: 'Feb 5, 2025', action: 'Neem oil spray', resolved: true },
-                    ].map((pest, i) => (
-                      <div key={i} className="flex items-center justify-between p-4 bg-offwhite rounded-xl border border-light">
-                        <div>
-                          <p className="text-sm font-semibold text-black">{pest.pest}</p>
-                          <p className="text-xs text-muted">{pest.date} · {pest.action}</p>
-                        </div>
-                        <span className="px-3 py-1 text-xs font-semibold rounded-full bg-sage/10 text-sage">
-                          ✓ Resolved
-                        </span>
                       </div>
                     ))}
                   </div>
@@ -297,22 +297,6 @@ export default function ListingDetail() {
                       </tbody>
                     </table>
                   </div>
-
-                  <h4 className="font-heading text-base font-semibold text-black mt-8 mb-4">Quality Parameters</h4>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { label: 'Moisture', value: '11.5%', icon: Droplets, status: 'Pass' },
-                      { label: 'Grade', value: 'A', icon: CheckCircle2, status: 'Grade A' },
-                      { label: 'Foreign Matter', value: '0.2%', icon: Leaf, status: 'Pass' },
-                    ].map((q, i) => (
-                      <div key={i} className="bg-sage/5 border border-sage/20 rounded-xl p-4 text-center">
-                        <q.icon className="w-6 h-6 text-sage mx-auto mb-2" />
-                        <p className="text-xs text-muted">{q.label}</p>
-                        <p className="font-heading text-xl font-bold text-black">{q.value}</p>
-                        <p className="text-xs text-sage font-medium mt-1">{q.status}</p>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               )}
 
@@ -325,7 +309,7 @@ export default function ListingDetail() {
                     <div>
                       <h3 className="font-heading text-xl font-semibold text-black">Verified Farmer #{product.seller_id}</h3>
                       <p className="text-muted text-sm flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5" /> Punjab, India
+                        <MapPin className="w-3.5 h-3.5" /> Kiambu, Kenya
                       </p>
                       <div className="flex items-center gap-3 mt-2">
                         <span className="flex items-center gap-1 text-sm">
@@ -336,24 +320,11 @@ export default function ListingDetail() {
                       </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                    {[
-                      { label: 'On-Time Delivery', value: '96%' },
-                      { label: 'Quality Match', value: '94%' },
-                      { label: 'Farmer ID', value: `#${product.seller_id}` },
-                      { label: 'Response Time', value: '< 2 hrs' },
-                    ].map((stat, i) => (
-                      <div key={i} className="bg-offwhite rounded-xl p-4 text-center border border-light">
-                        <p className="text-xs text-muted">{stat.label}</p>
-                        <p className="font-heading text-xl font-bold text-black mt-1">{stat.value}</p>
-                      </div>
-                    ))}
-                  </div>
                   <div className="bg-sage/5 border border-sage/20 rounded-xl p-4 flex items-center gap-3">
                     <Shield className="w-6 h-6 text-sage shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-black">Verified Seller Partner</p>
-                      <p className="text-xs text-dark">KYC verified · Active member of KisanMitra cooperative platform</p>
+                      <p className="text-xs text-dark">KYC verified · Active member of the MkulimaTrade network</p>
                     </div>
                   </div>
                 </div>
@@ -372,8 +343,8 @@ export default function ListingDetail() {
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <p className="text-sm text-muted">Total Value</p>
-                    <p className="font-heading text-3xl font-bold text-black">₹{totalValue.toLocaleString('en-IN')}</p>
-                    <p className="text-xs text-dark">{selectedQty} {product.unit_of_measure || 'Units'} × ₹{price.toLocaleString('en-IN')}</p>
+                    <p className="font-heading text-3xl font-bold text-black">KSh {totalValue.toLocaleString('en-KE')}</p>
+                    <p className="text-xs text-dark">{selectedQty} {product.unit_of_measure || 'Units'} × KSh {price.toLocaleString('en-KE')}</p>
                   </div>
                   <div className="flex items-center gap-1 px-3 py-1.5 bg-amber/10 text-amber text-sm font-semibold rounded-full">
                     <Star className="w-4 h-4 fill-amber" /> {product.average_rating ? product.average_rating.toFixed(1) : '4.5'}
@@ -382,9 +353,9 @@ export default function ListingDetail() {
 
                 <div className="space-y-2.5 mb-6">
                   {[
-                    { label: 'Price per unit', value: `₹${price.toLocaleString('en-IN')} / ${product.unit_of_measure || 'unit'}` },
+                    { label: 'Price per unit', value: `KSh ${price.toLocaleString('en-KE')} / ${product.unit_of_measure || 'unit'}` },
                     { label: 'Quantity Selected', value: `${selectedQty} ${product.unit_of_measure || 'Units'}` },
-                    { label: 'Est. Logistics & Transport', value: `₹${estTransport.toLocaleString('en-IN')}` },
+                    { label: 'Est. Logistics & Transport', value: `KSh ${estTransport.toLocaleString('en-KE')}` },
                   ].map((row, i) => (
                     <div key={i} className="flex justify-between text-sm">
                       <span className="text-muted">{row.label}</span>
@@ -393,36 +364,38 @@ export default function ListingDetail() {
                   ))}
                   <div className="border-t border-border pt-3 flex justify-between">
                     <span className="font-semibold text-black text-sm">Net Total</span>
-                    <span className="font-heading text-xl font-bold text-sage">₹{netTotal.toLocaleString('en-IN')}</span>
+                    <span className="font-heading text-xl font-bold text-sage">KSh {netTotal.toLocaleString('en-KE')}</span>
                   </div>
                 </div>
 
-                {/* Quantity Selector Counter */}
-                <div className="bg-offwhite rounded-xl p-4 border border-light mb-4 flex items-center justify-between">
+                {/* Quantity Selector Counter (B2B MOQ enforced) */}
+                <div className={`rounded-xl p-4 border mb-4 flex items-center justify-between ${!isMoqMet ? 'bg-red-50 border-red-200' : 'bg-offwhite border-light'}`}>
                   <div>
                     <p className="text-xs font-semibold text-dark mb-1">Purchase Quantity</p>
-                    <p className="text-[10px] text-muted">Available stock: {stock} {product.unit_of_measure}</p>
+                    <p className={`text-[10px] ${!isMoqMet ? 'text-red-500 font-semibold' : 'text-muted'}`}>
+                      Min: {moq} | Available: {stock}
+                    </p>
                   </div>
                   <div className="flex items-center gap-3 bg-white border border-border rounded-xl px-2 py-1 shadow-2xs">
                     <button
                       type="button"
-                      onClick={() => setSelectedQty(prev => Math.max(1, prev - 1))}
-                      disabled={selectedQty <= 1 || stock <= 0}
+                      onClick={() => setSelectedQty(prev => Math.max(moq, prev - 1))}
+                      disabled={selectedQty <= moq || stock <= 0}
                       className="p-1 text-muted hover:text-dark hover:bg-light rounded-lg transition-colors disabled:opacity-30"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
                     <input
                       type="number"
-                      min="1"
+                      min={moq}
                       max={stock}
                       value={stock <= 0 ? 0 : selectedQty}
                       disabled={stock <= 0}
                       onChange={(e) => {
-                        const val = parseInt(e.target.value) || 1;
-                        setSelectedQty(Math.min(stock, Math.max(1, val)));
+                        const val = parseFloat(e.target.value) || moq;
+                        setSelectedQty(Math.min(stock, Math.max(moq, val)));
                       }}
-                      className="w-12 text-center font-heading font-bold text-black border-none bg-transparent focus:ring-0 outline-none p-0 disabled:opacity-50"
+                      className="w-16 text-center font-heading font-bold text-black border-none bg-transparent focus:ring-0 outline-none p-0 disabled:opacity-50"
                     />
                     <button
                       type="button"
@@ -439,18 +412,16 @@ export default function ListingDetail() {
                   <div className="bg-sage/10 border border-sage/20 rounded-xl p-6 text-center">
                     <CheckCircle2 className="w-10 h-10 text-sage mx-auto mb-3" />
                     <p className="font-heading text-lg font-semibold text-black">Offer Submitted!</p>
-                    <p className="text-sm text-dark mt-1">Sent offer of ₹{parseFloat(offerPrice).toLocaleString('en-IN')} / {product.unit_of_measure || 'unit'}. The farmer will respond within 24 hours.</p>
+                    <p className="text-sm text-dark mt-1">Sent offer of KSh {parseFloat(offerPrice).toLocaleString('en-KE')} / {product.unit_of_measure || 'unit'}. The farmer will respond within 24 hours.</p>
                   </div>
                 ) : (
                   <>
-                    {/* Error Alerts */}
                     {cartError && (
-                      <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600">
+                      <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-semibold">
                         ⚠️ {cartError}
                       </div>
                     )}
                     
-                    {/* Success Alert */}
                     {cartSuccess && (
                       <div className="mb-4 p-3.5 bg-green-50 border border-green-200 rounded-xl text-xs text-green-700 flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
@@ -467,7 +438,7 @@ export default function ListingDetail() {
                           Logged in as Seller/Vendor
                         </p>
                         <p className="text-xs text-muted mt-1">
-                          Only Buyers or Farmers can purchase products. Please log in with a Buyer or Farmer account.
+                          Only Buyers and Importers can purchase products. Please log in with a Buyer account.
                         </p>
                       </div>
                     ) : (
@@ -483,15 +454,15 @@ export default function ListingDetail() {
                           <>
                             <button
                               onClick={handleBuyNow}
-                              disabled={adding === product.product_id}
-                              className="py-4 bg-terracotta text-white font-heading font-semibold rounded-xl hover:bg-terracotta-dark transition-all shadow-md text-sm text-center flex items-center justify-center gap-2"
+                              disabled={adding === product.product_id || !isMoqMet}
+                              className="py-4 bg-terracotta text-white font-heading font-semibold rounded-xl hover:bg-terracotta-dark transition-all shadow-md text-sm text-center flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                               Buy Now
                             </button>
                             <button
                               onClick={handleAddToCart}
-                              disabled={adding === product.product_id}
-                              className="py-4 border-2 border-terracotta text-terracotta font-heading font-semibold rounded-xl hover:bg-terracotta/5 transition-all text-sm text-center flex items-center justify-center gap-2"
+                              disabled={adding === product.product_id || !isMoqMet}
+                              className="py-4 border-2 border-terracotta text-terracotta font-heading font-semibold rounded-xl hover:bg-terracotta/5 transition-all text-sm text-center flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                               {adding === product.product_id ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -507,15 +478,15 @@ export default function ListingDetail() {
 
                     {!showOffer ? (
                       <button onClick={() => setShowOffer(true)} className="w-full py-4 border border-border text-dark hover:bg-light font-heading font-semibold rounded-xl transition-all text-sm text-center">
-                        Make an Offer
+                        Make a Bulk Offer
                       </button>
                     ) : (
                       <div className="border-2 border-terracotta/30 rounded-xl p-4 animate-fade-in">
-                        <p className="text-sm font-semibold text-black mb-2">Your Offer (₹/{product.unit_of_measure || 'unit'})</p>
+                        <p className="text-sm font-semibold text-black mb-2">Your Offer (KSh/{product.unit_of_measure || 'unit'})</p>
                         <div className="flex gap-2">
                           <div className="flex-1 relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-dark font-semibold">₹</span>
-                            <input type="number" value={offerPrice} onChange={(e) => setOfferPrice(e.target.value)} className="w-full pl-8 pr-4 py-3 bg-offwhite rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-terracotta/20 border border-border" />
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-dark font-semibold">KSh</span>
+                            <input type="number" value={offerPrice} onChange={(e) => setOfferPrice(e.target.value)} className="w-full pl-12 pr-4 py-3 bg-offwhite rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-terracotta/20 border border-border" />
                           </div>
                           <button onClick={() => setOfferSubmitted(true)} className="px-6 py-3 bg-terracotta text-white font-semibold rounded-lg hover:bg-terracotta-dark transition-colors">
                             Send
@@ -527,14 +498,14 @@ export default function ListingDetail() {
                 )}
               </div>
 
-              {/* Trust */}
+              {/* Trust & Security (Kenyan Context) */}
               <div className="bg-white rounded-2xl shadow-xs border border-border p-6">
                 <h4 className="font-heading text-base font-semibold text-black mb-4">Trust & Security</h4>
                 <div className="space-y-3">
                   {[
                     { icon: Shield, text: 'Escrow-protected payment', desc: 'Funds held until quality verified' },
-                    { icon: CreditCard, text: 'Instant UPI payout', desc: 'Farmer paid within 5 minutes' },
-                    { icon: Truck, text: 'Logistics support', desc: 'Pickup scheduling & tracking' },
+                    { icon: CreditCard, text: 'Instant M-Pesa payout', desc: 'Farmer paid upon delivery confirmation' },
+                    { icon: Truck, text: 'Logistics support', desc: 'Pickup scheduling & tracking across counties' },
                     { icon: MessageSquare, text: 'Dispute resolution', desc: '24-hour mediation guarantee' },
                   ].map((badge, i) => (
                     <div key={i} className="flex items-start gap-3 p-3 bg-offwhite rounded-xl border border-light">
@@ -545,22 +516,6 @@ export default function ListingDetail() {
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-
-              {/* Contact */}
-              <div className="bg-white rounded-2xl shadow-xs border border-border p-6">
-                <h4 className="font-heading text-base font-semibold text-black mb-4">Need Help?</h4>
-                <div className="flex gap-3">
-                  <button className="flex-1 py-3 bg-terracotta text-white rounded-xl font-semibold text-sm hover:bg-terracotta-dark transition-colors flex items-center justify-center gap-2">
-                    <MessageSquare className="w-4 h-4" /> Chat
-                  </button>
-                  <button className="flex-1 py-3 bg-offwhite text-dark rounded-xl font-semibold text-sm hover:bg-light transition-colors flex items-center justify-center gap-2 border border-border">
-                    <Phone className="w-4 h-4" /> Call
-                  </button>
-                  <button className="flex-1 py-3 bg-offwhite text-dark rounded-xl font-semibold text-sm hover:bg-light transition-colors flex items-center justify-center gap-2 border border-border">
-                    <Download className="w-4 h-4" /> Report
-                  </button>
                 </div>
               </div>
             </div>

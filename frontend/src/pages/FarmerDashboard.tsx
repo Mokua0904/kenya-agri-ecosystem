@@ -7,7 +7,7 @@ import {
   ShoppingCart, CreditCard,
   Mic, Settings, User, Upload, BookOpen, Camera, Sparkles,
   Search, ExternalLink, AlertCircle, CheckCircle2, X,
-  Edit, Trash2, Loader2, Package, Clock, UploadCloud
+  Edit, Trash2, Loader2, Package, Clock, UploadCloud, Globe
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSoilAnalysis, getDiseaseAnalysis, getWeatherTasks, WeatherTaskDay, getSchemeEligibilityAnalysis } from '../utils/gemini';
@@ -22,14 +22,13 @@ export default function FarmerDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [showVoice, setShowVoice] = useState(false);
 
-  // Profile state — pre-populated from AuthContext user
+  // Profile state
   const [farmerName, setFarmerName] = useState(user?.full_name || '');
   const [farmLocation, setFarmLocation] = useState(user?.location || '');
   const [farmSize, setFarmSize] = useState(user?.farm_size || '');
   const [cropType, setCropType] = useState(user?.crop_type || '');
   const profileSetup = !!(user?.full_name);
 
-  // Re-sync local profile fields whenever user context updates (e.g. after async profile fetch)
   useEffect(() => {
     if (user?.full_name) setFarmerName(user.full_name);
     if (user?.location)  setFarmLocation(user.location);
@@ -37,7 +36,6 @@ export default function FarmerDashboard() {
     if (user?.crop_type) setCropType(user.crop_type);
   }, [user]);
 
-  // On mount: always fetch the latest profile from the DB
   useEffect(() => {
     refreshProfile();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,6 +99,12 @@ export default function FarmerDashboard() {
   const [prodShelfLife, setProdShelfLife] = useState('');
   const [prodFarmingMethod, setProdFarmingMethod] = useState('Organic');
   const [prodImageUrl, setProdImageUrl] = useState('');
+  
+  // NEW B2B / Export Form States
+  const [prodMoq, setProdMoq] = useState('1');
+  const [prodIsOrganic, setProdIsOrganic] = useState(false);
+  const [prodExportReady, setProdExportReady] = useState(false);
+  const [prodCertifications, setProdCertifications] = useState('');
 
   const resetForm = () => {
     setEditingProduct(null);
@@ -115,6 +119,10 @@ export default function FarmerDashboard() {
     setProdShelfLife('');
     setProdFarmingMethod('Organic');
     setProdImageUrl('');
+    setProdMoq('1');
+    setProdIsOrganic(false);
+    setProdExportReady(false);
+    setProdCertifications('');
   };
 
   const populateForm = (p: ApiProduct) => {
@@ -130,6 +138,12 @@ export default function FarmerDashboard() {
     setProdShelfLife(p.shelf_life_days ? String(p.shelf_life_days) : '');
     setProdFarmingMethod(p.farming_method || 'Organic');
     setProdImageUrl(p.image_url || '');
+    
+    // B2B Fields
+    setProdMoq(String(parseFloat(p.min_order_quantity) || '1'));
+    setProdIsOrganic(p.is_organic || false);
+    setProdExportReady(p.export_ready || false);
+    setProdCertifications(p.certifications || '');
   };
 
   const fetchMarketData = async () => {
@@ -195,6 +209,12 @@ export default function FarmerDashboard() {
         farming_method: prodFarmingMethod,
         image_url: prodImageUrl || undefined,
         seller_id: user?.user_id || 0,
+        // B2B Fields
+        min_order_quantity: Number(prodMoq),
+        is_organic: prodIsOrganic,
+        export_ready: prodExportReady,
+        certifications: prodCertifications || undefined,
+        currency: 'KES'
       };
 
       if (editingProduct) {
@@ -298,7 +318,6 @@ export default function FarmerDashboard() {
           const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`);
           const data = await res.json();
           setWeatherData(data);
-          // Store weather data — tasks generated when user clicks or saves profile
         } catch (err) {
           console.error('Weather fetch error:', err);
         } finally {
@@ -350,7 +369,7 @@ export default function FarmerDashboard() {
 
       return {
         orderId: order.order_id,
-        date: new Date(order.created_at).toLocaleDateString(),
+        date: new Date(order.created_at).toLocaleDateString('en-KE'),
         itemsSummary,
         buyerId: order.buyer_id,
         amount: totalEarned,
@@ -374,7 +393,7 @@ export default function FarmerDashboard() {
     if (!data?.daily) return [];
     return data.daily.time.slice(0, 3).map((time: string, i: number) => {
       const date = new Date(time);
-      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : date.toLocaleDateString('en', { weekday: 'short' });
+      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : date.toLocaleDateString('en-KE', { weekday: 'short' });
       const code = data.daily.weathercode[i];
       const condition = code > 60 ? 'rainy' : code > 2 ? 'cloudy' : 'sunny';
       return {
@@ -414,7 +433,6 @@ export default function FarmerDashboard() {
         crop_type: cropType,
       });
       setActiveTab('overview');
-      // Auto-generate tasks now that we have cropType
       if (weatherData && cropType) handleGenerateTasks(weatherData);
       else if (weatherData) setTimeout(() => handleGenerateTasks(weatherData), 200);
     }
@@ -426,8 +444,8 @@ export default function FarmerDashboard() {
 
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
-    setPrediction(null); // Reset previous prediction
-    setDiseaseAnalysis(''); // Reset AI analysis
+    setPrediction(null);
+    setDiseaseAnalysis('');
   };
 
   const uploadAndPredict = async () => {
@@ -500,7 +518,7 @@ export default function FarmerDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
           <div>
             <h1 className="font-heading text-2xl md:text-3xl font-bold text-black">
-              {profileSetup ? t('fd.overview.welcomeTitle', 'Namaste, {{name}}! 🙏', { name: farmerName }) : t('farmerDash.title', 'Farmer Dashboard')}
+              {profileSetup ? `Jambo, ${farmerName}!` : t('farmerDash.title', 'Farmer Dashboard')}
             </h1>
             <p className="text-medium text-sm flex items-center gap-2 mt-1">
               {profileSetup ? (
@@ -584,11 +602,11 @@ export default function FarmerDashboard() {
                 <div className="space-y-5">
                   <div>
                     <label className="block text-sm font-medium text-dark mb-2">{t('fd.setup.name', 'Full Name *')}</label>
-                    <input type="text" value={farmerName} onChange={(e) => setFarmerName(e.target.value)} placeholder={t('fd.setup.name', 'Enter your name')} className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all" />
+                    <input type="text" value={farmerName} onChange={(e) => setFarmerName(e.target.value)} placeholder="Enter your name" className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-dark mb-2">{t('fd.setup.location', 'Farm Location *')}</label>
-                    <input type="text" value={farmLocation} onChange={(e) => setFarmLocation(e.target.value)} placeholder={t('fd.setup.location', 'Village, District, State')} className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all" />
+                    <input type="text" value={farmLocation} onChange={(e) => setFarmLocation(e.target.value)} placeholder="Town, County" className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all" />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -599,13 +617,13 @@ export default function FarmerDashboard() {
                       <label className="block text-sm font-medium text-dark mb-2">{t('fd.setup.crop', 'Primary Crop')}</label>
                       <select value={cropType} onChange={(e) => setCropType(e.target.value)} className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all appearance-none">
                         <option value="">{t('fd.setup.select', 'Select crop')}</option>
-                        <option value="Wheat">{t('marketplaceContext.crops.wheat', 'Wheat')}</option>
+                        <option value="Maize">{t('marketplaceContext.crops.maize', 'Maize')}</option>
+                        <option value="Tea">{t('marketplaceContext.crops.tea', 'Tea')}</option>
+                        <option value="Coffee">{t('marketplaceContext.crops.coffee', 'Coffee')}</option>
+                        <option value="Avocado">{t('marketplaceContext.crops.avocado', 'Avocado')}</option>
+                        <option value="Potatoes">{t('marketplaceContext.crops.potatoes', 'Potatoes')}</option>
+                        <option value="Beans">{t('marketplaceContext.crops.beans', 'Beans')}</option>
                         <option value="Rice">{t('marketplaceContext.crops.rice', 'Rice')}</option>
-                        <option value="Mustard">{t('marketplaceContext.crops.mustard_gen', 'Mustard')}</option>
-                        <option value="Soybean">{t('marketplaceContext.crops.soybean_gen', 'Soybean')}</option>
-                        <option value="Chickpea">{t('marketplaceContext.crops.chickpea', 'Chickpea')}</option>
-                        <option value="Cotton">Cotton</option>
-                        <option value="Sugarcane">Sugarcane</option>
                       </select>
                     </div>
                   </div>
@@ -616,14 +634,8 @@ export default function FarmerDashboard() {
                       onChange={(e) => i18n.changeLanguage(e.target.value)}
                       className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all appearance-none"
                     >
-                      <option value="hi">हिन्दी</option>
                       <option value="en">English</option>
-                      <option value="pa">ਪੰਜਾਬੀ</option>
-                      <option value="mr">मराठी</option>
-                      <option value="ta">தமிழ்</option>
-                      <option value="te">తెలుగు</option>
-                      <option value="bn">বাংলা</option>
-                      <option value="gu">ગુજરાતી</option>
+                      <option value="sw">Kiswahili</option>
                     </select>
                   </div>
                   <button onClick={handleProfileSave} className="w-full py-4 bg-terracotta text-white font-heading font-bold rounded-xl hover:bg-terracotta-dark transition-all shadow-md text-base">
@@ -632,15 +644,13 @@ export default function FarmerDashboard() {
                 </div>
               </div>
             </div>
-          )}
-
-          {/* OVERVIEW TAB */}
+          )}{/* OVERVIEW TAB */}
           {activeTab === 'overview' && (
             <div className="space-y-6 animate-fade-in">
               {!profileSetup && (
                 <div className="bg-gradient-to-r from-terracotta/10 to-amber/10 border-2 border-dashed border-terracotta/30 rounded-2xl p-6 md:p-8 text-center">
                   <User className="w-12 h-12 text-terracotta mx-auto mb-4" />
-                  <h3 className="font-heading text-xl font-bold text-black mb-2">{t('fd.overview.welcomeTitle', 'Welcome to KISAN MITRA!')}.</h3>
+                  <h3 className="font-heading text-xl font-bold text-black mb-2">{t('fd.overview.welcomeTitle', 'Welcome to MkulimaTrade!')}</h3>
                   <p className="text-medium text-sm mb-4 max-w-md mx-auto">{t('fd.overview.welcomeSubtitle', 'Set up your farm profile to unlock personalized soil health reports, pest alerts, yield forecasts, and marketplace access.')}</p>
                   <button onClick={() => setActiveTab('profile')} className="px-6 py-3 bg-terracotta text-white rounded-xl font-semibold hover:bg-terracotta-dark transition-colors shadow-md">
                     {t('fd.overview.welcomeBtn', 'Setup Farm Profile')}
@@ -687,7 +697,7 @@ export default function FarmerDashboard() {
                     ) : weatherData ? (
                       weatherData.daily.time.slice(0, 5).map((time: string, i: number) => {
                         const date = new Date(time);
-                        const dayName = i === 0 ? 'Today' : date.toLocaleDateString(i18n.language, { weekday: 'short' });
+                        const dayName = i === 0 ? 'Today' : date.toLocaleDateString('en-KE', { weekday: 'short' });
                         const maxTemp = Math.round(weatherData.daily.temperature_2m_max[i]);
                         const rainProb = weatherData.daily.precipitation_probability_max[i];
                         
@@ -731,10 +741,8 @@ export default function FarmerDashboard() {
               {/* AI Weather-Aware Task List */}
               {profileSetup && (
                 <div className="relative overflow-hidden bg-gradient-to-br from-sage/8 via-white to-amber/5 rounded-2xl p-6 shadow-xs border border-sage/20">
-                  {/* Decorative background orb */}
                   <div className="absolute top-0 right-0 w-48 h-48 bg-sage/5 rounded-full -mr-24 -mt-24 pointer-events-none" />
 
-                  {/* Header */}
                   <div className="relative flex items-center justify-between mb-5">
                     <div className="flex items-center gap-2">
                       <div className="w-9 h-9 bg-sage/15 rounded-xl flex items-center justify-center">
@@ -761,7 +769,6 @@ export default function FarmerDashboard() {
                     </button>
                   </div>
 
-                  {/* Content */}
                   {isLoadingTasks ? (
                     <div className="flex flex-col items-center justify-center py-10 gap-3">
                       <div className="w-10 h-10 border-[3px] border-sage/30 border-t-sage rounded-full animate-spin" />
@@ -788,14 +795,12 @@ export default function FarmerDashboard() {
                           : 'bg-amber-100 text-amber-700';
                         return (
                           <div key={di} className={`rounded-xl border p-4 ${condColor} flex flex-col gap-3 animate-fade-in`}>
-                            {/* Day header */}
                             <div className="flex items-center justify-between">
                               <span className="font-heading font-bold text-sm text-black">{day.day}</span>
                               <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold capitalize ${tagColor}`}>
                                 {condIcon} {day.condition}
                               </span>
                             </div>
-                            {/* Tasks */}
                             <ul className="space-y-2">
                               {(day.tasks || []).map((task, ti) => (
                                 <li key={ti} className="flex items-start gap-2">
@@ -846,21 +851,11 @@ export default function FarmerDashboard() {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                   <div>
                     <label className="block text-xs font-semibold text-muted mb-2 uppercase tracking-wider">{t('fd.soil.ph', 'pH Level')}</label>
-                    <input 
-                      type="text" 
-                      value={soilData.ph} 
-                      onChange={(e) => setSoilData({...soilData, ph: e.target.value})}
-                      placeholder="e.g. 6.5" 
-                      className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none"
-                    />
+                    <input type="text" value={soilData.ph} onChange={(e) => setSoilData({...soilData, ph: e.target.value})} placeholder="e.g. 6.5" className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted mb-2 uppercase tracking-wider">Nitrogen (N)</label>
-                    <select 
-                      value={soilData.n} 
-                      onChange={(e) => setSoilData({...soilData, n: e.target.value})}
-                      className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none appearance-none"
-                    >
+                    <select value={soilData.n} onChange={(e) => setSoilData({...soilData, n: e.target.value})} className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none appearance-none">
                       <option value="">Select Level</option>
                       <option value="Low">Low</option>
                       <option value="Medium">Medium</option>
@@ -869,11 +864,7 @@ export default function FarmerDashboard() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted mb-2 uppercase tracking-wider">Phosphorus (P)</label>
-                    <select 
-                      value={soilData.p} 
-                      onChange={(e) => setSoilData({...soilData, p: e.target.value})}
-                      className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none appearance-none"
-                    >
+                    <select value={soilData.p} onChange={(e) => setSoilData({...soilData, p: e.target.value})} className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none appearance-none">
                       <option value="">Select Level</option>
                       <option value="Low">Low</option>
                       <option value="Medium">Medium</option>
@@ -882,11 +873,7 @@ export default function FarmerDashboard() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted mb-2 uppercase tracking-wider">Potassium (K)</label>
-                    <select 
-                      value={soilData.k} 
-                      onChange={(e) => setSoilData({...soilData, k: e.target.value})}
-                      className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none appearance-none"
-                    >
+                    <select value={soilData.k} onChange={(e) => setSoilData({...soilData, k: e.target.value})} className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none appearance-none">
                       <option value="">Select Level</option>
                       <option value="Low">Low</option>
                       <option value="Medium">Medium</option>
@@ -896,16 +883,8 @@ export default function FarmerDashboard() {
                 </div>
 
                 <div className="flex justify-center mb-8">
-                  <button 
-                    onClick={handleSoilAnalysis}
-                    disabled={isSoilAnalyzing}
-                    className="px-8 py-4 bg-gradient-to-r from-sage to-sage-dark text-white rounded-xl font-heading font-bold flex items-center gap-3 shadow-lg hover:shadow-xl transition-all disabled:opacity-50"
-                  >
-                    {isSoilAnalyzing ? (
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    ) : (
-                      <Sparkles className="w-5 h-5" />
-                    )}
+                  <button onClick={handleSoilAnalysis} disabled={isSoilAnalyzing} className="px-8 py-4 bg-gradient-to-r from-sage to-sage-dark text-white rounded-xl font-heading font-bold flex items-center gap-3 shadow-lg hover:shadow-xl transition-all disabled:opacity-50">
+                    {isSoilAnalyzing ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <Sparkles className="w-5 h-5" />}
                     {isSoilAnalyzing ? 'Analyzing...' : 'Generate AI Health Report'}
                   </button>
                 </div>
@@ -975,17 +954,10 @@ export default function FarmerDashboard() {
                     </div>
                     
                     <div className="flex justify-center gap-4">
-                      <button 
-                        onClick={() => { setPreviewUrl(null); setSelectedFile(null); setPrediction(null); }}
-                        className="px-6 py-3 bg-white text-dark border border-border rounded-xl font-semibold hover:bg-light transition-colors shadow-sm"
-                      >
+                      <button onClick={() => { setPreviewUrl(null); setSelectedFile(null); setPrediction(null); }} className="px-6 py-3 bg-white text-dark border border-border rounded-xl font-semibold hover:bg-light transition-colors shadow-sm">
                         Clear Image
                       </button>
-                      <button 
-                        onClick={uploadAndPredict}
-                        disabled={isPredicting}
-                        className="px-6 py-3 bg-sage text-white rounded-xl font-semibold hover:bg-sage-dark transition-colors shadow-md disabled:bg-sage/50"
-                      >
+                      <button onClick={uploadAndPredict} disabled={isPredicting} className="px-6 py-3 bg-sage text-white rounded-xl font-semibold hover:bg-sage-dark transition-colors shadow-md disabled:bg-sage/50">
                         {isPredicting ? 'Analyzing...' : 'Identify Disease'}
                       </button>
                     </div>
@@ -1008,16 +980,8 @@ export default function FarmerDashboard() {
                         <p className="text-sm text-muted mb-1">Detected Issue:</p>
                         <p className="font-heading text-2xl font-bold text-terracotta">{prediction.disease_name.replace(/_/g, ' ')}</p>
                       </div>
-                      <button 
-                        onClick={handleDiseaseAnalysis}
-                        disabled={isDiseaseAnalysing}
-                        className="flex items-center gap-2 px-4 py-3 bg-terracotta text-white rounded-xl text-sm font-bold shadow-md hover:bg-terracotta-dark transition-all disabled:opacity-50"
-                      >
-                        {isDiseaseAnalysing ? (
-                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        ) : (
-                          <Sparkles className="w-4 h-4" />
-                        )}
+                      <button onClick={handleDiseaseAnalysis} disabled={isDiseaseAnalysing} className="flex items-center gap-2 px-4 py-3 bg-terracotta text-white rounded-xl text-sm font-bold shadow-md hover:bg-terracotta-dark transition-all disabled:opacity-50">
+                        {isDiseaseAnalysing ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <Sparkles className="w-4 h-4" />}
                         Consult Doctor
                       </button>
                     </div>
@@ -1050,25 +1014,21 @@ export default function FarmerDashboard() {
                 )}
               </div>
             </div>
-          )}
-
-          {/* SCHEMES TAB */}
+          )}{/* SCHEMES TAB */}
           {activeTab === 'schemes' && (
             <div className="space-y-6 animate-fade-in">
               <div className="bg-white rounded-2xl p-6 md:p-8 shadow-xs border border-border">
                 
-                {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-border pb-6">
                   <div>
                     <h3 className="font-heading text-xl font-bold text-black flex items-center gap-2">
-                      🏛️ Government Schemes Finder
+                       Kenyan Schemes Finder
                     </h3>
                     <p className="text-medium text-xs mt-1">
-                      Access all eligible central and state government schemes instantly based on your farm profile.
+                      Access all eligible national and county government schemes instantly based on your farm profile.
                     </p>
                   </div>
 
-                  {/* Search Bar */}
                   <div className="relative max-w-xs w-full">
                     <Search className="absolute left-3.5 top-3 w-4 h-4 text-muted" />
                     <input 
@@ -1081,24 +1041,14 @@ export default function FarmerDashboard() {
                   </div>
                 </div>
 
-                {/* Category Pills */}
                 <div className="flex gap-2 overflow-x-auto pb-4 mb-6 -mx-2 px-2 scrollbar-none">
                   {['All', 'Income Support', 'Credit', 'Insurance', 'Soil', 'Marketplace', 'Subsidies', 'Irrigation'].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedSchemeCategory(cat)}
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
-                        selectedSchemeCategory === cat
-                          ? 'bg-emerald-600 text-white shadow-sm border-emerald-600'
-                          : 'bg-offwhite text-dark hover:bg-light border-border'
-                      }`}
-                    >
+                    <button key={cat} onClick={() => setSelectedSchemeCategory(cat)} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${selectedSchemeCategory === cat ? 'bg-emerald-600 text-white shadow-sm border-emerald-600' : 'bg-offwhite text-dark hover:bg-light border-border'}`}>
                       {cat}
                     </button>
                   ))}
                 </div>
 
-                {/* Loading State */}
                 {schemesLoading ? (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {[1, 2, 3].map((n) => (
@@ -1119,53 +1069,28 @@ export default function FarmerDashboard() {
                 ) : (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filteredSchemes.map((scheme) => {
-                      // Custom colors based on category
                       let catColor = 'bg-slate-50 border-slate-200 hover:bg-slate-100/50';
                       let pillColor = 'bg-slate-100 text-slate-700';
-                      
                       const cat = scheme.category.toLowerCase();
-                      if (cat === 'income support') {
-                        catColor = 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50';
-                        pillColor = 'bg-emerald-100 text-emerald-800';
-                      } else if (cat === 'credit') {
-                        catColor = 'bg-blue-50/50 border-blue-200 hover:bg-blue-50';
-                        pillColor = 'bg-blue-100 text-blue-800';
-                      } else if (cat === 'insurance') {
-                        catColor = 'bg-amber-50/50 border-amber-200 hover:bg-amber-50';
-                        pillColor = 'bg-amber-100 text-amber-800';
-                      } else if (cat === 'soil') {
-                        catColor = 'bg-sage/10 border-sage/20 hover:bg-sage/15';
-                        pillColor = 'bg-sage text-sage-dark';
-                      } else if (cat === 'marketplace') {
-                        catColor = 'bg-terracotta/5 border-terracotta/20 hover:bg-terracotta/10';
-                        pillColor = 'bg-terracotta/10 text-terracotta-dark';
-                      } else if (cat === 'subsidies') {
-                        catColor = 'bg-purple-50/50 border-purple-200 hover:bg-purple-50';
-                        pillColor = 'bg-purple-100 text-purple-800';
-                      } else if (cat === 'irrigation') {
-                        catColor = 'bg-teal-50/50 border-teal-200 hover:bg-teal-50';
-                        pillColor = 'bg-teal-100 text-teal-800';
-                      }
+                      if (cat === 'income support') { catColor = 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50'; pillColor = 'bg-emerald-100 text-emerald-800'; }
+                      else if (cat === 'credit') { catColor = 'bg-blue-50/50 border-blue-200 hover:bg-blue-50'; pillColor = 'bg-blue-100 text-blue-800'; }
+                      else if (cat === 'insurance') { catColor = 'bg-amber-50/50 border-amber-200 hover:bg-amber-50'; pillColor = 'bg-amber-100 text-amber-800'; }
+                      else if (cat === 'soil') { catColor = 'bg-sage/10 border-sage/20 hover:bg-sage/15'; pillColor = 'bg-sage text-sage-dark'; }
+                      else if (cat === 'marketplace') { catColor = 'bg-terracotta/5 border-terracotta/20 hover:bg-terracotta/10'; pillColor = 'bg-terracotta/10 text-terracotta-dark'; }
+                      else if (cat === 'subsidies') { catColor = 'bg-purple-50/50 border-purple-200 hover:bg-purple-50'; pillColor = 'bg-purple-100 text-purple-800'; }
+                      else if (cat === 'irrigation') { catColor = 'bg-teal-50/50 border-teal-200 hover:bg-teal-50'; pillColor = 'bg-teal-100 text-teal-800'; }
 
                       return (
                         <div key={scheme.id} className={`rounded-xl p-5 border ${catColor} flex flex-col gap-3 transition-all hover:shadow-sm duration-300 group`}>
                           <div className="flex items-start justify-between gap-2">
                             <h4 className="font-heading font-semibold text-black text-sm leading-snug group-hover:text-terracotta transition-colors">{scheme.name}</h4>
-                            <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold shrink-0 shadow-xs ${pillColor}`}>
-                              {scheme.category}
-                            </span>
+                            <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold shrink-0 shadow-xs ${pillColor}`}>{scheme.category}</span>
                           </div>
                           <p className="text-medium text-xs leading-relaxed flex-1">{scheme.description}</p>
-                          
-                          {/* Quick Benefit Indicator */}
                           <div className="text-[10px] text-muted-dark border-t border-border/40 pt-2.5 flex items-center gap-1.5 font-medium">
                             💰 <span className="font-semibold text-dark">Benefit:</span> {scheme.benefits[0]}
                           </div>
-
-                          <button 
-                            onClick={() => handleCheckEligibility(scheme)}
-                            className="mt-2 w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm hover:shadow transition-all flex items-center justify-center gap-1.5"
-                          >
+                          <button onClick={() => handleCheckEligibility(scheme)} className="mt-2 w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm hover:shadow transition-all flex items-center justify-center gap-1.5">
                             <BookOpen className="w-3.5 h-3.5" /> Check Eligibility
                           </button>
                         </div>
@@ -1175,33 +1100,25 @@ export default function FarmerDashboard() {
                 )}
               </div>
 
-              {/* Glassmorphic Details & AI Eligibility Modal */}
               {selectedSchemeForModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
                   <div className="relative bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden border border-border animate-slide-up max-h-[85vh] flex flex-col">
-                    {/* Header banner */}
                     <div className="p-6 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
                       <div>
                         <span className="text-[10px] px-2 py-0.5 bg-white/20 rounded-full font-bold uppercase tracking-wider">{selectedSchemeForModal.category}</span>
                         <h4 className="font-heading text-lg md:text-xl font-bold mt-1 leading-tight">{selectedSchemeForModal.name}</h4>
                       </div>
-                      <button 
-                        onClick={() => setSelectedSchemeForModal(null)}
-                        className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white outline-none"
-                      >
+                      <button onClick={() => setSelectedSchemeForModal(null)} className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white outline-none">
                         <X className="w-5 h-5" />
                       </button>
                     </div>
 
-                    {/* Content */}
                     <div className="p-6 md:p-8 overflow-y-auto space-y-6 flex-1 scrollbar-thin text-left">
-                      {/* Description */}
                       <div>
                         <h5 className="text-xs font-bold text-muted uppercase tracking-wider mb-2">About Scheme</h5>
                         <p className="text-sm text-dark leading-relaxed">{selectedSchemeForModal.description}</p>
                       </div>
 
-                      {/* Official Benefits list */}
                       <div>
                         <h5 className="text-xs font-bold text-muted uppercase tracking-wider mb-2.5">Official Benefits</h5>
                         <ul className="space-y-2">
@@ -1214,7 +1131,6 @@ export default function FarmerDashboard() {
                         </ul>
                       </div>
 
-                      {/* Profile eligibility matching indicator (Rule-Based quick checker) */}
                       <div className="p-4 rounded-2xl bg-offwhite/50 border border-border/80 flex items-center gap-3">
                         <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0">
                           <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -1229,11 +1145,10 @@ export default function FarmerDashboard() {
                         </div>
                       </div>
 
-                      {/* AI personalized recommendations report */}
                       <div className="border-t border-border/60 pt-6">
                         <div className="flex items-center gap-2 mb-3">
                           <Sparkles className="w-4 h-4 text-emerald-600 animate-pulse" />
-                          <h5 className="text-xs font-bold text-emerald-700 uppercase tracking-wider">KisanMitra AI Personalized Advisor</h5>
+                          <h5 className="text-xs font-bold text-emerald-700 uppercase tracking-wider">MkulimaTrade AI Personalized Advisor</h5>
                         </div>
 
                         {!profileSetup ? (
@@ -1241,518 +1156,96 @@ export default function FarmerDashboard() {
                             <AlertCircle className="w-8 h-8 text-amber-600 mx-auto mb-3" />
                             <p className="text-xs font-bold text-black mb-1">Set Up Your Profile for AI Advisor Match</p>
                             <p className="text-[11px] text-muted mb-4 max-w-sm mx-auto">
-                              By filling out your name, location, and crop type, the KisanMitra AI can run a localized eligibility simulation and generate custom document checklists.
+                              By filling out your name, location, and crop type, the MkulimaTrade AI can run a localized eligibility simulation and generate custom document checklists.
                             </p>
-                            <button 
-                              onClick={() => { setSelectedSchemeForModal(null); setActiveTab('profile'); }}
-                              className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 mx-auto"
-                            >
-                              <User className="w-3.5 h-3.5" /> Set Up Profile Now
+                            <button onClick={() => { setSelectedSchemeForModal(null); setActiveTab('profile'); }} className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors">
+                              Go to Profile Setup
                             </button>
                           </div>
                         ) : eligibilityLoading ? (
-                          <div className="p-8 rounded-2xl bg-emerald-50/10 border border-emerald-200/30 text-center flex flex-col items-center justify-center gap-3">
-                            <div className="w-8 h-8 border-3 border-emerald-600/30 border-t-emerald-600 rounded-full animate-spin" />
-                            <p className="text-xs font-semibold text-emerald-800">KisanMitra AI is analyzing your eligibility...</p>
-                            <p className="text-[10px] text-muted">Checking crop matching, location boundaries, and subsidy catalogs...</p>
+                          <div className="p-6 rounded-2xl bg-emerald-50/30 border border-emerald-100 flex flex-col items-center justify-center gap-3">
+                            <div className="w-6 h-6 border-2 border-emerald-600/30 border-t-emerald-600 rounded-full animate-spin" />
+                            <p className="text-xs text-emerald-800 font-medium">AI is reviewing your profile against scheme criteria...</p>
                           </div>
                         ) : eligibilityAnalysis ? (
-                          <div className="p-5 rounded-2xl bg-emerald-50/20 border border-emerald-200/40 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full -mr-12 -mt-12 pointer-events-none" />
-                            <div className="relative text-xs text-dark leading-relaxed whitespace-pre-line prose max-w-none">
+                          <div className="p-5 rounded-2xl bg-emerald-50/40 border border-emerald-200/60 relative">
+                            <div className="prose prose-sm prose-emerald max-w-none text-emerald-900 leading-relaxed text-xs whitespace-pre-line">
                               {eligibilityAnalysis}
                             </div>
                           </div>
                         ) : (
-                          <div className="p-4 rounded-xl text-center text-xs text-muted bg-offwhite/50 border border-border">
-                            Unable to compile recommendations. Please use the official link below to review requirements.
+                          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                            Could not generate AI analysis. You can still apply directly on the official portal.
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {/* Footer */}
-                    <div className="p-6 bg-offwhite border-t border-border flex flex-col sm:flex-row gap-3">
-                      <button 
-                        onClick={() => setSelectedSchemeForModal(null)}
-                        className="px-5 py-3 border border-border hover:bg-light text-dark text-xs font-semibold rounded-xl transition-all outline-none order-last sm:order-first"
-                      >
-                        Cancel
+                    <div className="p-4 md:p-6 bg-offwhite border-t border-border flex items-center justify-end gap-3 shrink-0">
+                      <button onClick={() => setSelectedSchemeForModal(null)} className="px-5 py-2.5 rounded-xl text-sm font-semibold border border-border text-dark hover:bg-white transition-colors">
+                        Close
                       </button>
-                      <a 
-                        href={selectedSchemeForModal.official_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 flex-1"
-                      >
-                        <ExternalLink className="w-4 h-4" /> Apply on Official Portal
+                      <a href={selectedSchemeForModal.official_url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors flex items-center gap-2 shadow-sm">
+                        Apply on Official Portal <ExternalLink className="w-4 h-4" />
                       </a>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Add / Edit Crop Modal */}
-              {(showProductModal || editingProduct) && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in overflow-y-auto">
-                  <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-border flex flex-col max-h-[90vh] animate-scale-up">
-                    {/* Header */}
-                    <div className="p-6 bg-gradient-to-r from-sage/20 to-emerald-800/5 border-b border-border flex justify-between items-center">
-                      <div>
-                        <h4 className="font-heading text-lg md:text-xl font-bold text-black">
-                          {editingProduct ? 'Edit Crop Listing' : 'List New Crop / Produce'}
-                        </h4>
-                        <p className="text-xs text-muted mt-0.5 font-medium">Fill out all active crop parameters to update the marketplace.</p>
-                      </div>
-                      <button
-                        onClick={() => { setShowProductModal(false); resetForm(); }}
-                        className="p-2 text-muted hover:text-dark rounded-full hover:bg-light transition-all"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-                    </div>
-
-                    {/* Form Body */}
-                    <form onSubmit={handleSaveProduct} className="p-6 overflow-y-auto space-y-4">
-                      {/* Name & Type */}
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Crop Name *</label>
-                          <input
-                            type="text"
-                            required
-                            value={prodName}
-                            onChange={(e) => setProdName(e.target.value)}
-                            placeholder="e.g. Premium Basmati Rice"
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Listing Type *</label>
-                          <div className="flex bg-offwhite p-1 rounded-xl border border-border">
-                            <button
-                              type="button"
-                              onClick={() => setProdType('PRODUCE')}
-                              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                                prodType === 'PRODUCE'
-                                  ? 'bg-white text-sage-dark shadow-sm'
-                                  : 'text-muted hover:text-dark'
-                              }`}
-                            >
-                              Fresh Produce
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setProdType('INPUT')}
-                              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                                prodType === 'INPUT'
-                                  ? 'bg-white text-sage-dark shadow-sm'
-                                  : 'text-muted hover:text-dark'
-                              }`}
-                            >
-                              Farming Input
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Category & Farming Method */}
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Category *</label>
-                          <select
-                            required
-                            value={prodCategory}
-                            onChange={(e) => setProdCategory(e.target.value ? Number(e.target.value) : '')}
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all appearance-none"
-                          >
-                            <option value="">Select Category</option>
-                            {dbCategories.map((c) => (
-                              <option key={c.category_id} value={c.category_id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Farming Method</label>
-                          <select
-                            value={prodFarmingMethod}
-                            onChange={(e) => setProdFarmingMethod(e.target.value)}
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all appearance-none"
-                          >
-                            <option value="Organic">Organic</option>
-                            <option value="Traditional">Traditional</option>
-                            <option value="Natural">Natural</option>
-                            <option value="Hydroponic">Hydroponic</option>
-                            <option value="Conventional">Conventional</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Description */}
-                      <div>
-                        <label className="block text-xs font-bold text-dark mb-1.5">Description / Variety Details</label>
-                        <textarea
-                          rows={3}
-                          value={prodDescription}
-                          onChange={(e) => setProdDescription(e.target.value)}
-                          placeholder="Provide details about seed quality, pesticide-free harvest, variety (e.g. PB-1121 basmati)..."
-                          className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all resize-none"
-                        />
-                      </div>
-
-                      {/* Price, Stock & Unit */}
-                      <div className="grid sm:grid-cols-3 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Price (₹) *</label>
-                          <input
-                            type="number"
-                            required
-                            step="0.01"
-                            value={prodPrice}
-                            onChange={(e) => setProdPrice(e.target.value)}
-                            placeholder="e.g. 75"
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Stock Available *</label>
-                          <input
-                            type="number"
-                            required
-                            step="0.01"
-                            value={prodStock}
-                            onChange={(e) => setProdStock(e.target.value)}
-                            placeholder="e.g. 500"
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Unit of Measure *</label>
-                          <select
-                            value={prodUnit}
-                            onChange={(e) => setProdUnit(e.target.value)}
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all appearance-none"
-                          >
-                            <option value="kg">kg</option>
-                            <option value="quintal">quintal</option>
-                            <option value="ton">ton</option>
-                            <option value="litre">litre</option>
-                            <option value="piece">piece</option>
-                            <option value="bag">bag</option>
-                            <option value="box">box</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Harvest Date & Shelf Life */}
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Harvest Date</label>
-                          <input
-                            type="date"
-                            value={prodHarvestDate}
-                            onChange={(e) => setProdHarvestDate(e.target.value)}
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-dark mb-1.5">Expected Shelf Life (Days)</label>
-                          <input
-                            type="number"
-                            value={prodShelfLife}
-                            onChange={(e) => setProdShelfLife(e.target.value)}
-                            placeholder="e.g. 180"
-                            className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 outline-none transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Crop Image Upload */}
-                      <div>
-                        <label className="block text-xs font-bold text-dark mb-1.5">Crop Image</label>
-                        {prodImageUrl ? (
-                          <div className="relative rounded-xl overflow-hidden border border-border h-48 bg-offwhite flex items-center justify-center group/img">
-                            <img
-                              src={prodImageUrl.startsWith('http') ? prodImageUrl : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${prodImageUrl}`}
-                              alt="Crop Preview"
-                              className="w-full h-full object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setProdImageUrl('')}
-                              className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center text-white font-semibold text-xs rounded-xl gap-2"
-                            >
-                              <Trash2 className="w-5 h-5 text-red-400" /> Remove Image
-                            </button>
-                          </div>
-                        ) : (
-                          <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-2xl p-6 bg-offwhite hover:bg-sage/5 hover:border-sage/40 transition-all cursor-pointer">
-                            <div className="flex flex-col items-center text-center gap-1.5">
-                              {uploadingImage ? (
-                                <>
-                                  <Loader2 className="w-8 h-8 text-terracotta animate-spin" />
-                                  <span className="text-xs font-medium text-dark mt-1">Uploading image...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <UploadCloud className="w-8 h-8 text-sage-dark/65" />
-                                  <span className="text-xs font-medium text-dark">Click to upload crop image</span>
-                                  <span className="text-[10px] text-muted">Supports JPG, PNG, WEBP</span>
-                                </>
-                              )}
-                            </div>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              disabled={uploadingImage}
-                              onChange={handleProductImageUpload}
-                              className="hidden"
-                            />
-                          </label>
-                        )}
-                      </div>
-
-                      {/* Submit buttons */}
-                      <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                        <button
-                          type="button"
-                          onClick={() => { setShowProductModal(false); resetForm(); }}
-                          className="px-5 py-3 border border-border text-dark text-xs font-bold rounded-xl hover:bg-light transition-all"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={submittingProduct || uploadingImage}
-                          className="px-6 py-3 bg-terracotta text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg hover:bg-terracotta-dark disabled:opacity-50 transition-all flex items-center gap-2"
-                        >
-                          {submittingProduct && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                          {editingProduct ? 'Save Changes' : 'Publish Crop'}
-                        </button>
-                      </div>
-                    </form>
                   </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* MARKET TAB */}
+          {/* MARKETPLACE TAB */}
           {activeTab === 'market' && (
-            <div className="space-y-8 animate-fade-in">
-              {/* Header Card */}
-              <div className="bg-gradient-to-r from-sage/20 to-emerald-800/5 rounded-2xl p-6 border border-sage/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                  <h3 className="font-heading text-2xl font-bold text-black flex items-center gap-2">
-                    <ShoppingCart className="w-6 h-6 text-terracotta" />
-                    {t('fd.market.title', 'Marketplace Producer Panel')}
-                  </h3>
-                  <p className="text-muted text-sm mt-1">Manage your active produce listings, track sales, and fulfill buyer orders.</p>
-                </div>
-                <button
-                  onClick={() => { resetForm(); setShowProductModal(true); }}
-                  className="flex items-center gap-2 px-5 py-3 bg-terracotta text-white rounded-xl font-semibold hover:bg-terracotta-dark transition-all shadow-md transform hover:-translate-y-0.5"
-                >
-                  <Plus className="w-5 h-5" />
-                  {t('fd.listings.addCrop', 'List New Crop')}
+            <div className="space-y-6 animate-fade-in">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-heading text-xl font-bold text-black">My Produce Listings</h3>
+                <button onClick={() => { resetForm(); setShowProductModal(true); }} className="px-4 py-2.5 bg-terracotta text-white rounded-xl text-sm font-semibold hover:bg-terracotta-dark transition-colors shadow-sm flex items-center gap-2">
+                  <Plus className="w-4 h-4" /> Add Listing
                 </button>
               </div>
 
               {loadingMarket ? (
-                <div className="py-20 flex justify-center items-center">
-                  <Loader2 className="w-10 h-10 animate-spin text-terracotta" />
+                <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-terracotta" /></div>
+              ) : farmerProducts.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-border p-12 text-center shadow-xs">
+                  <Package className="w-12 h-12 text-muted mx-auto mb-4" />
+                  <h4 className="font-heading font-bold text-lg text-black mb-2">No Listings Yet</h4>
+                  <p className="text-muted text-sm mb-6">You haven't listed any crops yet. Create your first listing to start selling.</p>
+                  <button onClick={() => { resetForm(); setShowProductModal(true); }} className="px-6 py-3 bg-terracotta text-white rounded-xl font-semibold hover:bg-terracotta-dark transition-colors shadow-md">
+                    Create Listing
+                  </button>
                 </div>
               ) : (
-                <div className="space-y-8">
-                  {/* Active Produce Section */}
-                  <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
-                    <div className="flex justify-between items-center mb-6">
-                      <h4 className="font-heading text-lg font-bold text-black flex items-center gap-2">
-                        <Leaf className="w-5 h-5 text-sage-dark" />
-                        Active Harvest Listings ({farmerProducts.length})
-                      </h4>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {farmerProducts.map(p => (
+                    <div key={p.product_id} className="bg-white rounded-2xl border border-border shadow-xs overflow-hidden flex flex-col">
+                      <div className="h-32 bg-offwhite relative overflow-hidden">
+                        {p.image_url ? (
+                          <img src={p.image_url.startsWith('http') ? p.image_url : `http://localhost:8000${p.image_url}`} alt={p.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-muted"><Package className="w-8 h-8" /></div>
+                        )}
+                        <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
+                          {p.is_organic && <span className="text-[9px] px-2 py-0.5 bg-sage text-white font-bold rounded-full"><Leaf className="w-3 h-3 inline mr-1"/>Organic</span>}
+                          {p.export_ready && <span className="text-[9px] px-2 py-0.5 bg-blue-600 text-white font-bold rounded-full"><Globe className="w-3 h-3 inline mr-1"/>Export</span>}
+                        </div>
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col">
+                        <h4 className="font-heading font-bold text-sm text-black truncate">{p.name}</h4>
+                        <p className="text-sm font-bold text-sage mt-1">KSh {parseFloat(p.price_per_unit).toLocaleString('en-KE')} <span className="text-[10px] font-normal text-muted">/{p.unit_of_measure}</span></p>
+                        <div className="flex items-center gap-2 mt-2 text-xs text-muted">
+                          <span>Stock: {parseFloat(p.stock_quantity)}</span>
+                          <span>•</span>
+                          <span>MOQ: {parseFloat(p.min_order_quantity)}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-4 pt-3 border-t border-light">
+                          <button onClick={() => { populateForm(p); setShowProductModal(true); }} className="flex-1 py-2 bg-light text-dark text-xs font-semibold rounded-lg hover:bg-border transition-colors">Edit</button>
+                          <button onClick={() => handleDeleteProduct(p.product_id)} className="p-2 text-danger bg-danger/10 rounded-lg hover:bg-danger/20 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      </div>
                     </div>
-
-                    {farmerProducts.length === 0 ? (
-                      <div className="p-12 text-center border-2 border-dashed border-border rounded-xl">
-                        <Package className="w-12 h-12 text-muted mx-auto mb-3" />
-                        <h5 className="font-heading text-base font-bold text-black mb-1">No crops listed for sale</h5>
-                        <p className="text-muted text-sm mb-4 max-w-sm mx-auto">Get your harvest in front of hundreds of buyers. Add a listing to start selling!</p>
-                        <button
-                          onClick={() => { resetForm(); setShowProductModal(true); }}
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-sage-dark text-white rounded-xl text-sm font-semibold hover:bg-sage-dark/95 transition-colors"
-                        >
-                          <Plus className="w-4 h-4" /> Add Your First Listing
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {farmerProducts.map((prod) => (
-                          <div key={prod.product_id} className="group bg-offwhite rounded-2xl border border-border overflow-hidden hover:shadow-md hover:border-sage/40 transition-all flex flex-col justify-between">
-                            <div>
-                              {/* Product Image */}
-                              <div className="h-44 bg-border relative overflow-hidden flex items-center justify-center">
-                                {prod.image_url ? (
-                                  <img
-                                    src={prod.image_url.startsWith('http') ? prod.image_url : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${prod.image_url}`}
-                                    alt={prod.name}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex flex-col items-center justify-center text-muted bg-sage/5 gap-2">
-                                    <Leaf className="w-10 h-10 text-sage/35 animate-pulse" />
-                                    <span className="text-xs">No image uploaded</span>
-                                  </div>
-                                )}
-                                <span className={`absolute top-3 right-3 px-3 py-1 text-xs font-semibold rounded-full shadow-xs ${
-                                  prod.farming_method?.toLowerCase() === 'organic'
-                                    ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
-                                    : 'bg-amber/10 text-amber border border-amber/20'
-                                }`}>
-                                  {prod.farming_method || 'Conventional'}
-                                </span>
-                              </div>
-
-                              {/* Details */}
-                              <div className="p-4 space-y-2">
-                                <span className="text-[10px] uppercase font-bold tracking-wider text-sage-dark bg-sage/10 px-2 py-0.5 rounded">
-                                  {dbCategories.find(c => c.category_id === prod.category_id)?.name || 'Produce'}
-                                </span>
-                                <h5 className="font-heading font-bold text-black text-base truncate">{prod.name}</h5>
-                                <p className="text-muted text-xs line-clamp-2 min-h-[2rem]">{prod.description || 'No description provided.'}</p>
-                                
-                                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
-                                  <div>
-                                    <p className="text-[10px] text-muted uppercase tracking-wider">Price</p>
-                                    <p className="font-heading font-bold text-terracotta text-sm">₹{parseFloat(prod.price_per_unit)} <span className="text-xs text-muted font-normal">/ {prod.unit_of_measure}</span></p>
-                                  </div>
-                                  <div>
-                                    <p className="text-[10px] text-muted uppercase tracking-wider">Stock Available</p>
-                                    <p className="font-heading font-bold text-black text-sm">{parseFloat(prod.stock_quantity)} <span className="text-xs text-muted font-normal">{prod.unit_of_measure}</span></p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Actions */}
-                            <div className="p-4 bg-border/20 border-t border-border flex justify-end gap-2">
-                              <button
-                                onClick={() => populateForm(prod)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-border text-dark text-xs font-bold rounded-lg hover:border-terracotta/40 hover:text-terracotta transition-colors"
-                              >
-                                <Edit className="w-3.5 h-3.5" /> Edit
-                              </button>
-                              <button
-                                onClick={() => handleDeleteProduct(prod.product_id)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/5 border border-red-500/10 text-red-500 text-xs font-bold rounded-lg hover:bg-red-500 hover:text-white transition-all"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" /> Delete
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Incoming Orders Section */}
-                  <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
-                    <h4 className="font-heading text-lg font-bold text-black flex items-center gap-2 mb-6">
-                      <CreditCard className="w-5 h-5 text-terracotta" />
-                      Incoming Purchase Orders ({farmerOrders.length})
-                    </h4>
-
-                    {farmerOrders.length === 0 ? (
-                      <div className="p-12 text-center border-2 border-dashed border-border rounded-xl">
-                        <Clock className="w-12 h-12 text-muted mx-auto mb-3" />
-                        <h5 className="font-heading text-base font-bold text-black mb-1">No orders yet</h5>
-                        <p className="text-muted text-sm max-w-sm mx-auto">When buyers purchase your listed crops in the marketplace, their orders and delivery requirements will appear here instantly.</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        {farmerOrders.map((order) => {
-                          // Find items in this order that belong to the farmer
-                          const myItems = order.items.filter(item => {
-                            const p = farmerProducts.find(fp => fp.product_id === item.product_id);
-                            return p !== undefined;
-                          });
-
-                          if (myItems.length === 0) return null; // safety filter
-
-                          // Compute total earnings for this farmer from this order
-                          const myOrderTotal = myItems.reduce((sum, item) => sum + parseFloat(item.price_at_purchase) * parseFloat(item.quantity), 0);
-
-                          return (
-                            <div key={order.order_id} className="bg-offwhite rounded-2xl p-5 border border-border flex flex-col gap-4">
-                              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-border/50 pb-3">
-                                <div>
-                                  <span className="text-[10px] font-bold text-muted tracking-wide uppercase">Order ID: #{order.order_id}</span>
-                                  <h5 className="font-heading font-bold text-black text-sm">Placed on: {new Date(order.created_at).toLocaleDateString()}</h5>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs text-muted font-medium">Delivery Status:</span>
-                                  <select
-                                    value={order.current_status}
-                                    onChange={(e) => handleUpdateOrderStatus(order.order_id, e.target.value as OrderStatus)}
-                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold outline-none border focus:ring-1 focus:ring-terracotta/20 cursor-pointer shadow-xs transition-all ${
-                                      order.current_status === 'PENDING' ? 'bg-amber/10 text-amber border-amber/20' :
-                                      order.current_status === 'CONFIRMED' ? 'bg-sage/20 text-sage-dark border-sage/35' :
-                                      order.current_status === 'PROCESSING' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' :
-                                      order.current_status === 'SHIPPED' ? 'bg-purple-500/10 text-purple-600 border-purple-500/20' :
-                                      order.current_status === 'OUT_FOR_DELIVERY' ? 'bg-teal-500/10 text-teal-600 border-teal-500/20' :
-                                      order.current_status === 'DELIVERED' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' :
-                                      'bg-red-500/10 text-red-600 border-red-500/20'
-                                    }`}
-                                  >
-                                    <option value="PENDING">Pending</option>
-                                    <option value="CONFIRMED">Confirmed</option>
-                                    <option value="PROCESSING">Processing</option>
-                                    <option value="SHIPPED">Shipped</option>
-                                    <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
-                                    <option value="DELIVERED">Delivered</option>
-                                    <option value="CANCELLED">Cancelled</option>
-                                  </select>
-                                </div>
-                              </div>
-
-                              {/* Items list */}
-                              <div className="space-y-3">
-                                {myItems.map((item, idx) => {
-                                  const p = farmerProducts.find(fp => fp.product_id === item.product_id);
-                                  return (
-                                    <div key={idx} className="flex justify-between items-center bg-white p-3 rounded-xl border border-border/40">
-                                      <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 bg-sage/10 rounded-lg flex items-center justify-center text-sage-dark font-bold text-xs">
-                                          {p?.name?.charAt(0) || 'C'}
-                                        </div>
-                                        <div>
-                                          <h6 className="font-heading font-bold text-black text-sm">{p?.name || 'Produce Listing'}</h6>
-                                          <p className="text-muted text-xs">Qty: {parseFloat(item.quantity)} {p?.unit_of_measure || 'kg'} @ ₹{parseFloat(item.price_at_purchase)}/{p?.unit_of_measure || 'kg'}</p>
-                                        </div>
-                                      </div>
-                                      <div className="text-right">
-                                        <p className="font-heading font-bold text-black text-sm">₹{parseFloat(item.price_at_purchase) * parseFloat(item.quantity)}</p>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-
-                              <div className="flex justify-between items-center pt-2 border-t border-border/40">
-                                <span className="text-xs text-muted">Buyer ID: {order.buyer_id}</span>
-                                <div className="text-right">
-                                  <span className="text-xs text-muted block">Your Total Earnings</span>
-                                  <span className="font-heading font-bold text-lg text-emerald-600">₹{myOrderTotal}</span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1760,83 +1253,169 @@ export default function FarmerDashboard() {
 
           {/* TRANSACTIONS TAB */}
           {activeTab === 'transactions' && (
-            <div className="space-y-6 animate-fade-in text-left">
-              <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white rounded-2xl p-6 shadow-xs border border-border text-center">
-                  <p className="text-sm text-muted">Total Earnings</p>
-                  <p className="font-heading text-3xl font-bold text-emerald-600 mt-2">₹{totalFarmerEarnings.toLocaleString('en-IN')}</p>
-                  <p className="text-xs text-muted mt-1">This season</p>
-                </div>
-                <div className="bg-white rounded-2xl p-6 shadow-xs border border-border text-center">
-                  <p className="text-sm text-muted">Completed Sales</p>
-                  <p className="font-heading text-3xl font-bold text-black mt-2">{completedFarmerOrdersCount}</p>
-                  <p className="text-xs text-muted mt-1">Delivered crops</p>
-                </div>
-                <div className="bg-white rounded-2xl p-6 shadow-xs border border-border text-center">
-                  <p className="text-sm text-muted">Pending Orders</p>
-                  <p className="font-heading text-3xl font-bold text-amber mt-2">{pendingFarmerOrdersCount}</p>
-                  <p className="text-xs text-muted mt-1">Awaiting dispatch</p>
-                </div>
-                <div className="bg-white rounded-2xl p-6 shadow-xs border border-border text-center">
-                  <p className="text-sm text-muted">Farmer Score</p>
-                  <p className="font-heading text-3xl font-bold text-sage mt-2">
-                    {completedFarmerOrdersCount > 0 ? '9.8' : '—'}
-                  </p>
-                  <p className="text-xs text-muted mt-1">Build trust with buyers</p>
-                </div>
-              </div>
-
-              {/* Transactions Table Card */}
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-border overflow-hidden">
-                <h3 className="font-heading text-lg font-bold text-black mb-4">Historical Transaction Settlements</h3>
+            <div className="space-y-6 animate-fade-in">
+              <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
+                <h3 className="font-heading text-xl font-bold text-black mb-6">Earnings & Transactions</h3>
                 
-                {farmerTransactions.length === 0 ? (
-                  <div className="py-12 text-center border-2 border-dashed border-border rounded-xl">
-                    <CreditCard className="w-12 h-12 text-muted mx-auto mb-3" />
-                    <h5 className="font-heading text-base font-bold text-black mb-1">No settled transactions yet</h5>
-                    <p className="text-muted text-sm max-w-sm mx-auto">When crops are purchased and paid for, your escrow settlements and earnings list will appear here.</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                  <div className="bg-sage/5 rounded-xl p-4 border border-sage/20 text-center">
+                    <p className="text-xs text-muted uppercase font-semibold mb-1">Total Earnings</p>
+                    <p className="font-heading text-2xl font-bold text-sage">KSh {totalFarmerEarnings.toLocaleString('en-KE')}</p>
                   </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-left">
-                      <thead>
-                        <tr className="border-b border-border/80 text-xs font-bold text-muted uppercase tracking-wider">
-                          <th className="py-3 px-4">Order ID</th>
-                          <th className="py-3 px-4">Date</th>
-                          <th className="py-3 px-4">Crops Sold</th>
-                          <th className="py-3 px-4">Buyer ID</th>
-                          <th className="py-3 px-4">Settled Status</th>
-                          <th className="py-3 px-4 text-right">Your Earnings</th>
+                  <div className="bg-offwhite rounded-xl p-4 border border-border text-center">
+                    <p className="text-xs text-muted uppercase font-semibold mb-1">Completed Orders</p>
+                    <p className="font-heading text-2xl font-bold text-black">{completedFarmerOrdersCount}</p>
+                  </div>
+                  <div className="bg-offwhite rounded-xl p-4 border border-border text-center">
+                    <p className="text-xs text-muted uppercase font-semibold mb-1">Pending Orders</p>
+                    <p className="font-heading text-2xl font-bold text-amber">{pendingFarmerOrdersCount}</p>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="pb-3 text-xs font-semibold text-muted uppercase">Order ID</th>
+                        <th className="pb-3 text-xs font-semibold text-muted uppercase">Date</th>
+                        <th className="pb-3 text-xs font-semibold text-muted uppercase">Items</th>
+                        <th className="pb-3 text-xs font-semibold text-muted uppercase">Amount</th>
+                        <th className="pb-3 text-xs font-semibold text-muted uppercase">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-light">
+                      {farmerTransactions.length === 0 ? (
+                        <tr><td colSpan={5} className="py-8 text-center text-muted text-sm">No transactions yet.</td></tr>
+                      ) : farmerTransactions.map(txn => (
+                        <tr key={txn.orderId}>
+                          <td className="py-3 text-sm font-medium text-black">#{txn.orderId}</td>
+                          <td className="py-3 text-sm text-muted">{txn.date}</td>
+                          <td className="py-3 text-sm text-dark max-w-[200px] truncate">{txn.itemsSummary}</td>
+                          <td className="py-3 text-sm font-bold text-sage">KSh {txn.amount.toLocaleString('en-KE')}</td>
+                          <td className="py-3">
+                            <span className={`px-2 py-1 rounded text-[10px] font-bold ${
+                              txn.status === 'DELIVERED' ? 'bg-sage/10 text-sage' : 
+                              txn.status === 'CANCELLED' ? 'bg-danger/10 text-danger' : 'bg-amber/10 text-amber'
+                            }`}>{txn.status}</span>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/60">
-                        {farmerTransactions.map((txn, idx) => (
-                          <tr key={idx} className="text-sm hover:bg-offwhite/50 transition-colors">
-                            <td className="py-4 px-4 font-mono font-bold text-xs text-muted">#{txn.orderId}</td>
-                            <td className="py-4 px-4 text-xs font-medium text-black">{txn.date}</td>
-                            <td className="py-4 px-4 font-semibold text-black max-w-xs truncate" title={txn.itemsSummary}>{txn.itemsSummary}</td>
-                            <td className="py-4 px-4 text-xs text-muted">Buyer #{txn.buyerId}</td>
-                            <td className="py-4 px-4">
-                              <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full border shadow-2xs uppercase tracking-wide ${
-                                txn.status === 'DELIVERED' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' :
-                                txn.status === 'CONFIRMED' ? 'bg-sage/20 text-sage-dark border-sage/35' :
-                                'bg-blue-500/10 text-blue-600 border-blue-500/20'
-                              }`}>
-                                {txn.status}
-                              </span>
-                            </td>
-                            <td className="py-4 px-4 text-right font-heading font-bold text-emerald-600">₹{txn.amount.toLocaleString('en-IN')}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* PRODUCT CRUD MODAL */}
+      {showProductModal && (
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-scale-in">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <h3 className="font-heading text-xl font-bold text-black">{editingProduct ? 'Edit Listing' : 'Create New Listing'}</h3>
+              <button onClick={() => setShowProductModal(false)} className="p-2 bg-light rounded-full hover:bg-border transition-colors"><X className="w-5 h-5 text-dark" /></button>
+            </div>
+            
+            <form onSubmit={handleSaveProduct} className="flex-1 overflow-y-auto p-6 space-y-5">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Crop Name *</label>
+                  <input required type="text" value={prodName} onChange={e => setProdName(e.target.value)} placeholder="e.g. Premium Maize" className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Category</label>
+                  <select value={prodCategory} onChange={e => setProdCategory(Number(e.target.value))} className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none">
+                    <option value="">Select Category</option>
+                    {dbCategories.map(c => <option key={c.category_id} value={c.category_id}>{c.name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Product Image</label>
+                <div className="flex items-center gap-4">
+                  {prodImageUrl && <img src={prodImageUrl.startsWith('http') ? prodImageUrl : `http://localhost:8000${prodImageUrl}`} alt="Preview" className="w-16 h-16 rounded-lg object-cover border border-border" />}
+                  <label className="cursor-pointer px-4 py-2.5 bg-white border border-border rounded-xl text-sm font-semibold hover:bg-offwhite transition-colors flex items-center gap-2">
+                    {uploadingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
+                    {uploadingImage ? 'Uploading...' : 'Upload Photo'}
+                    <input type="file" accept="image/*" onChange={handleProductImageUpload} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Price (KSh) *</label>
+                  <input required type="number" step="0.01" value={prodPrice} onChange={e => setProdPrice(e.target.value)} placeholder="0.00" className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Unit</label>
+                  <select value={prodUnit} onChange={e => setProdUnit(e.target.value)} className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none">
+                    <option value="kg">Kilogram (kg)</option>
+                    <option value="ton">Tonne (ton)</option>
+                    <option value="bag">Bag (90kg)</option>
+                    <option value="litre">Litre</option>
+                    <option value="piece">Piece</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Available Stock *</label>
+                  <input required type="number" step="0.01" value={prodStock} onChange={e => setProdStock(e.target.value)} placeholder="e.g. 5000" className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Min. Order Quantity (MOQ)</label>
+                  <input type="number" step="0.01" value={prodMoq} onChange={e => setProdMoq(e.target.value)} placeholder="e.g. 100" className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Harvest Date</label>
+                  <input type="date" value={prodHarvestDate} onChange={e => setProdHarvestDate(e.target.value)} className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Shelf Life (Days)</label>
+                  <input type="number" value={prodShelfLife} onChange={e => setProdShelfLife(e.target.value)} placeholder="e.g. 30" className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Certifications (e.g. Global GAP)</label>
+                <input type="text" value={prodCertifications} onChange={e => setProdCertifications(e.target.value)} placeholder="Enter certifications..." className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none" />
+              </div>
+
+              <div className="flex gap-6 p-4 bg-sage/5 border border-sage/20 rounded-xl">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prodIsOrganic} onChange={e => setProdIsOrganic(e.target.checked)} className="w-4 h-4 accent-sage rounded" />
+                  <span className="text-sm font-semibold text-black">Certified Organic</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prodExportReady} onChange={e => setProdExportReady(e.target.checked)} className="w-4 h-4 accent-blue-600 rounded" />
+                  <span className="text-sm font-semibold text-black">Export Ready</span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Description</label>
+                <textarea rows={3} value={prodDescription} onChange={e => setProdDescription(e.target.value)} placeholder="Provide details about your produce..." className="w-full px-4 py-2.5 bg-offwhite border border-border rounded-xl text-sm focus:border-terracotta outline-none resize-none"></textarea>
+              </div>
+
+              <div className="pt-4 border-t border-border flex justify-end gap-3">
+                <button type="button" onClick={() => setShowProductModal(false)} className="px-5 py-2.5 rounded-xl font-semibold border border-border text-dark hover:bg-offwhite transition-colors">Cancel</button>
+                <button type="submit" disabled={submittingProduct} className="px-6 py-2.5 bg-terracotta text-white rounded-xl font-semibold hover:bg-terracotta-dark transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2">
+                  {submittingProduct && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {submittingProduct ? 'Saving...' : 'Save Listing'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,29 +1,17 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Mic, MicOff, X, Send, Volume2, VolumeX, Loader2, Bot, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { askKisanBot, Message } from '../utils/gemini';
+import { askMkulimaBot, Message } from '../utils/gemini';
 
 // Language options with BCP-47 codes for Web Speech API
 const LANGUAGES = [
-  { code: 'hi-IN', label: 'हिंदी', name: 'Hindi' },
-  { code: 'en-IN', label: 'English', name: 'English' },
-  { code: 'pa-IN', label: 'ਪੰਜਾਬੀ', name: 'Punjabi' },
-  { code: 'mr-IN', label: 'मराठी', name: 'Marathi' },
-  { code: 'ta-IN', label: 'தமிழ்', name: 'Tamil' },
-  { code: 'te-IN', label: 'తెలుగు', name: 'Telugu' },
-  { code: 'bn-IN', label: 'বাংলা', name: 'Bengali' },
-  { code: 'gu-IN', label: 'ગુજરાતી', name: 'Gujarati' },
+  { code: 'en-KE', label: 'English', name: 'English' },
+  { code: 'sw-KE', label: 'Kiswahili', name: 'Swahili' },
 ];
 
 const WELCOME_MESSAGES: Record<string, string> = {
-  'hi-IN': 'Namaste Kisan Bhai! 🙏 Main KisanBot hoon, aapka krishi sahayak. Fasal, keede, mitti, mandi bhav ya sarkari yojanaon ke baare mein pooch sakte hain.',
-  'en-IN': 'Hello Farmer! 🙏 I am KisanBot, your AI agriculture assistant. Ask me about crops, pests, soil health, market prices, or government schemes.',
-  'pa-IN': 'Sat Sri Akal Kisan Bhai! 🙏 Main KisanBot haan, teri kheti vich madad karn lai haazir haan.',
-  'mr-IN': 'Namaskar Shetkari Bhai! 🙏 Mi KisanBot aahe, tumcha krishi sahayak.',
-  'ta-IN': 'Vanakkam Vivasayi! 🙏 Naan KisanBot, ungal vivasaya unavalar.',
-  'te-IN': 'Namaskaramandi Rythu! 🙏 Nenu KisanBot, meeru pantalu, maarkettu garinchi adugavachu.',
-  'bn-IN': 'Namaskar Krishak Bhai! 🙏 Ami KisanBot, apnar krishi sahayak.',
-  'gu-IN': 'Jai Jai Garavi Gujarat! 🙏 Hu KisanBot chhu, tamaro krishi sahayak.',
+  'en-KE': 'Hello! I am MkulimaBot, your AI agriculture assistant. Ask me about crops, pests, soil health, market prices, or government schemes.',
+  'sw-KE': 'Jambo! Mimi ni MkulimaBot, msaidizi wako wa kilimo wa AI. Niulize kuhusu mazao, wadudu, afya ya udongo, bei za soko, au mipango ya serikali.',
 };
 
 // UI strings per language
@@ -35,69 +23,21 @@ const UI_STRINGS: Record<string, {
   subtext: string;
   listenIcon: string;
 }> = {
-  'en-IN': {
+  'en-KE': {
     placeholder: 'Type or use the mic to speak...',
-    listening: 'Listening... speak now 🎙️',
+    listening: 'Listening... speak now',
     loading: 'Thinking...',
     stop: 'Stop',
     subtext: 'Powered by Gemini AI • Use Chrome for best voice experience',
     listenIcon: 'Listening...',
   },
-  'hi-IN': {
-    placeholder: 'Message likhein ya mic se bolein...',
-    listening: 'Sun raha hoon... 🎙️',
-    loading: 'Soch raha hoon...',
-    stop: 'Rok dein',
-    subtext: 'Gemini AI • Voice ke liye Chrome use karein',
-    listenIcon: 'Sun raha hoon...',
-  },
-  'pa-IN': {
-    placeholder: 'Sandesh likhein ya mic naal bolo...',
-    listening: 'Sun raha haan... 🎙️',
-    loading: 'Soch raha haan...',
-    stop: 'Rok lo',
-    subtext: 'Gemini AI • Awaaz lyi Chrome varton',
-    listenIcon: 'Sun raha haan...',
-  },
-  'mr-IN': {
-    placeholder: 'Sandesh lihaa kiva mic var bola...',
-    listening: 'Aaikat aahe... 🎙️',
-    loading: 'Vichaar karto ahe...',
-    stop: 'Thambva',
-    subtext: 'Gemini AI • Awaj sathi Chrome vaapra',
-    listenIcon: 'Aaikat aahe...',
-  },
-  'ta-IN': {
-    placeholder: 'Mesg ezuthu athavadhu mic pesi...',
-    listening: 'Ketkirein... 🎙️',
-    loading: 'Yosikkirein...',
-    stop: 'Nillu',
-    subtext: 'Gemini AI • Kural mikam Chrome payanthiru',
-    listenIcon: 'Ketkirein...',
-  },
-  'te-IN': {
-    placeholder: 'Sandenu rayandi leda mic tho cheppandi...',
-    listening: 'Vistunnanu... 🎙️',
-    loading: 'Aalochistunnanu...',
-    stop: 'Apu',
-    subtext: 'Gemini AI • Vaaisi koraku Chrome upayoginchandi',
-    listenIcon: 'Vistunnanu...',
-  },
-  'bn-IN': {
-    placeholder: 'Message likhun othoba mic-e bolun...',
-    listening: 'Shunchhi... 🎙️',
-    loading: 'Vhbchchi...',
-    stop: 'Thaman',
-    subtext: 'Gemini AI • Aawazer jonno Chrome byabohar korun',
-    listenIcon: 'Shunchhi...',
-  },
-  'gu-IN': {
-    placeholder: 'Sandesh lakho yaa mic thi bolo...',
-    listening: 'Sambhali rahyo chhu... 🎙️',
-    loading: 'Vichar kari rahyo chhu...',
-    stop: 'Athkao',
-    subtext: 'Gemini AI • Avaz mate Chrome vaapro',
-    listenIcon: 'Sambhali rahyo chhu...',
+  'sw-KE': {
+    placeholder: 'Andika au tumia kipaza sauti kuzungumza...',
+    listening: 'Nasikiliza... zungumza sasa',
+    loading: 'Nafikiri...',
+    stop: 'Simama',
+    subtext: 'Inaendeshwa na Gemini AI • Tumia Chrome kwa uzoefu bora wa sauti',
+    listenIcon: 'Nasikiliza...',
   },
 };
 
@@ -124,7 +64,7 @@ declare global {
   }
 }
 
-export default function KisanBot() {
+export default function MkulimaBot() {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -138,12 +78,13 @@ export default function KisanBot() {
   const [pulseAnim, setPulseAnim] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
+  // Map the i18n language (en/sw) to the BCP-47 code
   const langMap: Record<string, string> = {
-    en: 'en-IN', hi: 'hi-IN', pa: 'pa-IN', mr: 'mr-IN',
-    ta: 'ta-IN', te: 'te-IN', bn: 'bn-IN', gu: 'gu-IN'
+    en: 'en-KE', 
+    sw: 'sw-KE'
   };
-  const selectedLang = langMap[i18n.language?.split('-')[0]] || 'en-IN';
-  const ui = UI_STRINGS[selectedLang] || UI_STRINGS['en-IN'];
+  const selectedLang = langMap[i18n.language?.split('-')[0]] || 'en-KE';
+  const ui = UI_STRINGS[selectedLang] || UI_STRINGS['en-KE'];
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionType | null>(null);
@@ -171,9 +112,10 @@ export default function KisanBot() {
 
   useEffect(() => {
     if (isOpen && messages.length === 0) {
-      const welcome = WELCOME_MESSAGES[selectedLang] || WELCOME_MESSAGES['en-IN'];
+      const welcome = WELCOME_MESSAGES[selectedLang] || WELCOME_MESSAGES['en-KE'];
       setMessages([{ role: 'model', text: welcome }]);
       if (ttsEnabled) speak(welcome, selectedLang);
+      
       // Pre-request microphone permission so STT works instantly when mic is tapped
       navigator.mediaDevices?.getUserMedia({ audio: true })
         .then(stream => stream.getTracks().forEach(t => t.stop()))
@@ -190,8 +132,8 @@ export default function KisanBot() {
 
   useEffect(() => {
     const handler = () => setIsOpen(true);
-    window.addEventListener('kisanbot:open', handler);
-    return () => window.removeEventListener('kisanbot:open', handler);
+    window.addEventListener('mkulimabot:open', handler);
+    return () => window.removeEventListener('mkulimabot:open', handler);
   }, []);
 
   const speakChunked = useCallback((text: string, lang: string) => {
@@ -250,7 +192,6 @@ export default function KisanBot() {
     speakNext();
   }, [voices, ttsEnabled]);
 
-  // Keep backward compat alias
   const speak = speakChunked;
 
   const sendMessage = useCallback(async (text: string) => {
@@ -266,7 +207,7 @@ export default function KisanBot() {
 
     try {
       // Pass the full BCP-47 lang code so gemini.ts knows the user's preference
-      const botReply = await askKisanBot(conversationRef.current, trimmed, selectedLang);
+      const botReply = await askMkulimaBot(conversationRef.current, trimmed, selectedLang);
       const botMsg: Message = { role: 'model', text: botReply };
       setMessages((prev) => [...prev, botMsg]);
       if (ttsEnabled) speak(botReply, selectedLang);
@@ -278,8 +219,8 @@ export default function KisanBot() {
       const errMsg: Message = {
         role: 'model',
         text: error.message === 'GEMINI_API_KEY_MISSING'
-          ? '⚠️ API key not found. Please set VITE_GEMINI_API_KEY in frontend/.env and restart the server.'
-          : `❌ ${error.message}`,
+          ? 'API key not found. Please set VITE_GEMINI_API_KEY in frontend/.env and restart the server.'
+          : `${error.message}`,
       };
       setMessages((prev) => [...prev, errMsg]);
     } finally {
@@ -348,33 +289,33 @@ export default function KisanBot() {
       setMessages([]);
       window.speechSynthesis?.cancel();
       setTimeout(() => {
-        const welcome = WELCOME_MESSAGES[selectedLang] || WELCOME_MESSAGES['en-IN'];
+        const welcome = WELCOME_MESSAGES[selectedLang] || WELCOME_MESSAGES['en-KE'];
         setMessages([{ role: 'model', text: welcome }]);
         if (ttsEnabled) speak(welcome, selectedLang);
       }, 100);
     }
   }, [selectedLang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const currentLang = LANGUAGES.find((l) => l.code === selectedLang) || LANGUAGES[1];
+  const currentLang = LANGUAGES.find((l) => l.code === selectedLang) || LANGUAGES[0];
 
   return (
     <>
       {/* Floating Trigger Button */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
         {!isOpen && (
-          <div className="flex items-center gap-2 bg-white rounded-full shadow-lg px-3 py-2 border border-green-100 animate-bounce-slow">
-            <span className="text-xs font-semibold text-green-700">KisanBot</span>
+          <div className="flex items-center gap-2 bg-white rounded-full shadow-lg px-3 py-2 border border-terracotta/20 animate-bounce-slow">
+            <span className="text-xs font-semibold text-terracotta">MkulimaBot</span>
           </div>
         )}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className={`relative w-16 h-16 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 ${
             isOpen
-              ? 'bg-red-500 hover:bg-red-600 rotate-0'
-              : 'bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500'
+              ? 'bg-danger hover:bg-danger-dark rotate-0'
+              : 'bg-gradient-to-br from-terracotta to-terracotta-dark hover:from-terracotta-dark hover:to-terracotta'
           }`}
-          style={{ boxShadow: isOpen ? '' : '0 0 0 4px rgba(34,197,94,0.2), 0 8px 32px rgba(34,197,94,0.35)' }}
-          title={isOpen ? 'Close KisanBot' : 'Open KisanBot — your farming assistant'}
+          style={{ boxShadow: isOpen ? '' : '0 0 0 4px rgba(224,139,90,0.2), 0 8px 32px rgba(224,139,90,0.35)' }}
+          title={isOpen ? 'Close MkulimaBot' : 'Open MkulimaBot — your farming assistant'}
         >
           {isOpen ? (
             <X className="w-7 h-7 text-white" />
@@ -382,7 +323,7 @@ export default function KisanBot() {
             <>
               <Bot className="w-8 h-8 text-white" />
               {isSpeaking && (
-                <span className="absolute top-0 right-0 w-4 h-4 bg-blue-400 rounded-full border-2 border-white animate-ping" />
+                <span className="absolute top-0 right-0 w-4 h-4 bg-info rounded-full border-2 border-white animate-ping" />
               )}
             </>
           )}
@@ -391,18 +332,18 @@ export default function KisanBot() {
 
       {/* Chat Panel */}
       {isOpen && (
-        <div className="fixed bottom-28 right-6 z-50 w-[370px] max-w-[calc(100vw-24px)] bg-white rounded-3xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
+        <div className="fixed bottom-28 right-6 z-50 w-[370px] max-w-[calc(100vw-24px)] bg-white rounded-3xl shadow-2xl border border-border flex flex-col overflow-hidden"
           style={{ height: '520px', animation: 'slideUp 0.25s ease-out' }}>
 
           {/* Header */}
-          <div className="bg-gradient-to-r from-green-600 to-emerald-500 px-4 py-3 flex items-center gap-3">
+          <div className="bg-gradient-to-r from-terracotta to-terracotta-light px-4 py-3 flex items-center gap-3">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
               <Bot className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-white font-bold text-sm">🌾 KisanBot</p>
-              <p className="text-green-100 text-xs truncate flex items-center gap-1">
-                {isSpeaking && <span className="w-2 h-2 bg-blue-300 rounded-full animate-pulse inline-block"/>}
+              <p className="text-white font-bold text-sm">MkulimaBot</p>
+              <p className="text-white/80 text-xs truncate flex items-center gap-1">
+                {isSpeaking && <span className="w-2 h-2 bg-info rounded-full animate-pulse inline-block"/>}
                 {isListening ? ui.listenIcon : 'Your AI farming assistant'}
               </p>
             </div>
@@ -427,9 +368,9 @@ export default function KisanBot() {
 
           {/* API Key Warning */}
           {apiKeyMissing && (
-            <div className="bg-amber-50 border-b border-amber-100 px-4 py-2 text-xs text-amber-700">
-              ⚠️ Create <code className="bg-amber-100 px-1 rounded">frontend/.env</code> with your{' '}
-              <code className="bg-amber-100 px-1 rounded">VITE_GEMINI_API_KEY</code>
+            <div className="bg-amber/10 border-b border-amber/20 px-4 py-2 text-xs text-amber-dark">
+              Create <code className="bg-amber/20 px-1 rounded">frontend/.env</code> with your{' '}
+              <code className="bg-amber/20 px-1 rounded">VITE_GEMINI_API_KEY</code>
             </div>
           )}
 
@@ -438,22 +379,22 @@ export default function KisanBot() {
             {messages.map((msg, i) => (
               <div key={i} className={`flex gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.role === 'model' && (
-                  <div className="w-7 h-7 bg-green-100 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5">
-                    <Bot className="w-4 h-4 text-green-600" />
+                  <div className="w-7 h-7 bg-terracotta/10 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5">
+                    <Bot className="w-4 h-4 text-terracotta" />
                   </div>
                 )}
                 <div
                   className={`max-w-[78%] px-3 py-2.5 rounded-2xl text-sm leading-relaxed relative group ${
                     msg.role === 'user'
-                      ? 'bg-green-600 text-white rounded-tr-sm'
-                      : 'bg-gray-100 text-gray-800 rounded-tl-sm'
+                      ? 'bg-terracotta text-white rounded-tr-sm'
+                      : 'bg-offwhite border border-border text-dark rounded-tl-sm'
                   }`}
                 >
                   {msg.text}
                   {msg.role === 'model' && (
                     <button 
                       onClick={() => speak(msg.text, selectedLang)}
-                      className="absolute -right-9 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-white border border-gray-200 text-green-600 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm hover:bg-green-50"
+                      className="absolute -right-9 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-white border border-border text-terracotta opacity-0 group-hover:opacity-100 transition-opacity shadow-sm hover:bg-offwhite"
                       title="Play message"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
@@ -461,7 +402,7 @@ export default function KisanBot() {
                   )}
                 </div>
                 {msg.role === 'user' && (
-                  <div className="w-7 h-7 bg-green-600 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5">
+                  <div className="w-7 h-7 bg-terracotta rounded-full flex-shrink-0 flex items-center justify-center mt-0.5">
                     <User className="w-4 h-4 text-white" />
                   </div>
                 )}
@@ -471,8 +412,8 @@ export default function KisanBot() {
             {/* Live transcript while speaking */}
             {transcript && (
               <div className="flex justify-end gap-2">
-                <div className="max-w-[78%] px-3 py-2.5 rounded-2xl rounded-tr-sm text-sm bg-green-100 text-green-800 border-2 border-dashed border-green-300 italic">
-                  🎙️ {transcript}
+                <div className="max-w-[78%] px-3 py-2.5 rounded-2xl rounded-tr-sm text-sm bg-terracotta/10 text-terracotta-dark border-2 border-dashed border-terracotta/30 italic">
+                  {transcript}
                 </div>
               </div>
             )}
@@ -480,12 +421,12 @@ export default function KisanBot() {
             {/* Loading indicator */}
             {isLoading && (
               <div className="flex gap-2 justify-start">
-                <div className="w-7 h-7 bg-green-100 rounded-full flex-shrink-0 flex items-center justify-center">
-                  <Bot className="w-4 h-4 text-green-600" />
+                <div className="w-7 h-7 bg-terracotta/10 rounded-full flex-shrink-0 flex items-center justify-center">
+                  <Bot className="w-4 h-4 text-terracotta" />
                 </div>
-                <div className="bg-gray-100 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 text-green-600 animate-spin" />
-                  <span className="text-xs text-gray-500">{ui.loading}</span>
+                <div className="bg-offwhite border border-border rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 text-terracotta animate-spin" />
+                  <span className="text-xs text-muted">{ui.loading}</span>
                 </div>
               </div>
             )}
@@ -494,12 +435,12 @@ export default function KisanBot() {
 
           {/* Voice Recording Bar */}
           {isListening && (
-            <div className="mx-4 mb-2 bg-red-50 border border-red-200 rounded-xl px-4 py-2 flex items-center gap-3">
+            <div className="mx-4 mb-2 bg-danger/5 border border-danger/20 rounded-xl px-4 py-2 flex items-center gap-3">
               <div className="flex gap-0.5 items-center h-6">
                 {[...Array(5)].map((_, i) => (
                   <div
                     key={i}
-                    className="w-1 rounded-full bg-red-500"
+                    className="w-1 rounded-full bg-danger"
                     style={{
                       height: `${Math.random() * 16 + 8}px`,
                       animation: `waveBar 0.6s ease-in-out ${i * 0.1}s infinite alternate`,
@@ -507,8 +448,8 @@ export default function KisanBot() {
                   />
                 ))}
               </div>
-              <span className="text-xs text-red-600 font-medium flex-1">{ui.listening}</span>
-              <button onClick={toggleListening} className="text-xs text-red-500 font-medium hover:text-red-700">
+              <span className="text-xs text-danger font-medium flex-1">{ui.listening}</span>
+              <button onClick={toggleListening} className="text-xs text-danger font-medium hover:text-danger-dark">
                 {ui.stop}
               </button>
             </div>
@@ -516,7 +457,7 @@ export default function KisanBot() {
 
           {/* Input Bar */}
           <div className="px-3 pb-3 pt-1">
-            <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-2xl px-3 py-2">
+            <div className="flex items-center gap-2 bg-offwhite border border-border rounded-2xl px-3 py-2">
               <input
                 ref={inputRef}
                 type="text"
@@ -524,7 +465,7 @@ export default function KisanBot() {
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendMessage(inputText)}
                 placeholder={isListening ? ui.listening : ui.placeholder}
-                className="flex-1 bg-transparent text-sm text-gray-800 placeholder-gray-400 outline-none"
+                className="flex-1 bg-transparent text-sm text-dark placeholder-muted outline-none"
                 disabled={isListening || isLoading}
               />
 
@@ -533,7 +474,7 @@ export default function KisanBot() {
                 <button
                   onClick={() => sendMessage(inputText)}
                   disabled={isLoading}
-                  className="w-8 h-8 bg-green-600 hover:bg-green-700 rounded-xl flex items-center justify-center transition-colors disabled:opacity-50"
+                  className="w-8 h-8 bg-terracotta hover:bg-terracotta-dark rounded-xl flex items-center justify-center transition-colors disabled:opacity-50"
                 >
                   <Send className="w-4 h-4 text-white" />
                 </button>
@@ -542,10 +483,10 @@ export default function KisanBot() {
                   onClick={toggleListening}
                   className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
                     isListening
-                      ? 'bg-red-500 hover:bg-red-600 animate-pulse'
+                      ? 'bg-danger hover:bg-danger-dark animate-pulse'
                       : pulseAnim
-                      ? 'bg-green-600 animate-pulse'
-                      : 'bg-green-600 hover:bg-green-700'
+                      ? 'bg-terracotta animate-pulse'
+                      : 'bg-terracotta hover:bg-terracotta-dark'
                   }`}
                   title={isListening ? ui.stop : 'Start voice input'}
                 >
@@ -557,7 +498,7 @@ export default function KisanBot() {
                 </button>
               )}
             </div>
-            <p className="text-[10px] text-gray-400 text-center mt-1.5">
+            <p className="text-[10px] text-muted text-center mt-1.5">
               {ui.subtext}
             </p>
           </div>

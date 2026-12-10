@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from ...db.database import get_db
 from ...db import models
 from ...schemas import user as user_schemas
@@ -8,36 +9,38 @@ from ...core import security
 router = APIRouter()
 
 @router.post("/send-otp")
-def send_otp(request: user_schemas.SendOTPRequest):
-    # Mock OTP logic
+async def send_otp(request: user_schemas.SendOTPRequest):
     print(f"DEBUG: Sending OTP 123456 to {request.phone}")
     return {"message": "OTP sent successfully"}
 
 @router.post("/verify-otp", response_model=user_schemas.Token)
-def verify_otp(request: user_schemas.VerifyOTPRequest, db: Session = Depends(get_db)):
+async def verify_otp(request: user_schemas.VerifyOTPRequest, db: AsyncSession = Depends(get_db)):
     # Mock OTP validation
     if request.otp != "123456":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OTP")
     
-    user = db.query(models.User).filter(models.User.phone_number == request.phone).first()
+    # ASYNC UPGRADE: Modern SQLAlchemy 2.0 syntax
+    result = await db.execute(select(models.User).filter(models.User.phone_number == request.phone))
+    user = result.scalars().first()
+    
     is_new_user = False
     
     if not user:
-        if not request.full_name:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, 
-                detail="Full name is required for new registration"
-            )
+        # Fallback to "New Farmer" if no name is provided
+        safe_name = request.full_name if request.full_name else "New Farmer"
         
-        # Default to BUYER if not specified, or handle as needed
+        # Use the role sent by the frontend, default to BUYER if none
+        assigned_role = request.role if request.role else models.UserRole.BUYER
+        
         user = models.User(
             phone_number=request.phone, 
-            full_name=request.full_name,
-            role=models.UserRole.BUYER 
+            full_name=safe_name,
+            password_hash="otp_user_no_password", 
+            role=assigned_role
         )
         db.add(user)
-        db.commit()
-        db.refresh(user)
+        await db.commit()
+        await db.refresh(user)
         is_new_user = True
 
     access_token = security.create_access_token(subject=user.phone_number)

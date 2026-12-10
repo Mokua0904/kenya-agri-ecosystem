@@ -2,25 +2,13 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import enTranslation from './locales/en.json';
-import hiTranslation from './locales/hi.json';
-import mrTranslation from './locales/mr.json';
-import paTranslation from './locales/pa.json';
-import guTranslation from './locales/gu.json';
-import taTranslation from './locales/ta.json';
-import teTranslation from './locales/te.json';
-import bnTranslation from './locales/bn.json';
+import swTranslation from './locales/sw.json'; // We need to create this file
 
 import LanguageDetector from 'i18next-browser-languagedetector';
 
 const resources = {
   en: { translation: enTranslation },
-  hi: { translation: hiTranslation },
-  mr: { translation: mrTranslation },
-  pa: { translation: paTranslation },
-  gu: { translation: guTranslation },
-  ta: { translation: taTranslation },
-  te: { translation: teTranslation },
-  bn: { translation: bnTranslation },
+  sw: { translation: swTranslation },
 };
 
 i18n
@@ -34,7 +22,7 @@ i18n
       caches: ['localStorage', 'cookie'],
     },
     interpolation: {
-      escapeValue: false, // react already safes from xss
+      escapeValue: false, // react already saves from xss
     },
   });
 

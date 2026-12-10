@@ -2,11 +2,11 @@ from pydantic import BaseModel
 from typing import Optional
 
 class AddressBase(BaseModel):
-    address_type: Optional[str] = None # 'Farm', 'Warehouse', 'Home'
+    address_type: Optional[str] = None # 'Farm', 'Warehouse', 'Home', 'Business'
     street_address: Optional[str] = None
-    city: Optional[str] = None
-    state: Optional[str] = None
-    pincode: Optional[str] = None
+    town_city: Optional[str] = None   # Updated for Kenya/International
+    county: Optional[str] = None      # Updated for Kenya (replaces 'state')
+    postal_code: Optional[str] = None # Updated for Kenya/International
     is_default: bool = False
 
 class AddressCreate(AddressBase):

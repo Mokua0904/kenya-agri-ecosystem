@@ -1,43 +1,29 @@
-import os
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.exc import OperationalError
-from dotenv import load_dotenv
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy.orm import DeclarativeBase
+from typing import AsyncGenerator
 
-load_dotenv()
+# Use aiosqlite for local development (fast, async)
+SQLALCHEMY_DATABASE_URL = "sqlite+aiosqlite:///./kisanmitra.db"
 
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/kisanmitra")
+# In production, you would swap this to:
+# SQLALCHEMY_DATABASE_URL = "postgresql+asyncpg://user:pass@localhost/dbname"
 
-# Initialize engine with SQLite support and check connection availability
-try:
-    if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
-        engine = create_engine(
-            SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-        )
-    else:
-        engine = create_engine(SQLALCHEMY_DATABASE_URL)
-    # Test connection immediately
-    with engine.connect() as conn:
-        pass
-except OperationalError as e:
-    # If connection fails and it was configured to postgresql, fallback to sqlite
-    if "postgresql" in SQLALCHEMY_DATABASE_URL:
-        print(f"\n[WARNING] PostgreSQL connection failed: {e}\n[WARNING] Falling back to local SQLite database: sqlite:///./sql_app.db\n")
-        SQLALCHEMY_DATABASE_URL = "sqlite:///./sql_app.db"
-        engine = create_engine(
-            SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-        )
-    else:
-        raise e
+engine = create_async_engine(
+    SQLALCHEMY_DATABASE_URL, 
+    echo=False, # Set to True if you want to see the SQL queries in the terminal
+)
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# We use AsyncSessionLocal to create sessions for our API requests
+AsyncSessionLocal = async_sessionmaker(
+    bind=engine, 
+    class_=AsyncSession, 
+    expire_on_commit=False
+)
 
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+# This dependency will be injected into our FastAPI routes
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    async with AsyncSessionLocal() as session:
+        yield session

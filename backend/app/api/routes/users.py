@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from ...db.database import get_db
 from ...db import models
 from .. import deps
@@ -8,22 +9,24 @@ from typing import Optional
 router = APIRouter()
 
 @router.get("/profile")
-def get_profile(
+async def get_profile(
     current_user: models.User = Depends(deps.get_current_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Fetch the authenticated user's profile, resolving locations dynamically
     from their default addresses.
     """
-    # Dynamic location lookup from addresses
-    address_list = db.query(models.Address).filter(models.Address.user_id == current_user.user_id).all()
+    result = await db.execute(select(models.Address).filter(models.Address.user_id == current_user.user_id))
+    address_list = result.scalars().all()
+    
     location = ""
     default_address = next((a for a in address_list if a.is_default), None)
     if not default_address and address_list:
         default_address = address_list[0]
     if default_address:
-        location = f"{default_address.city}, {default_address.state}"
+        # UPDATED: Using Kenyan fields
+        location = f"{default_address.town_city}, {default_address.county}"
 
     return {
         "user_id": current_user.user_id,
@@ -42,10 +45,10 @@ def get_profile(
     }
 
 @router.put("/profile")
-def update_profile(
+async def update_profile(
     profile_data: dict,
     current_user: models.User = Depends(deps.get_current_user),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
     """
     Update the profile information of the authenticated user.
@@ -63,32 +66,40 @@ def update_profile(
     # Handle location conversion to address record
     if "location" in profile_data and profile_data["location"]:
         parts = profile_data["location"].split(",")
-        city = parts[0].strip() if len(parts) > 0 else ""
-        state = parts[1].strip() if len(parts) > 1 else ""
+        town_city = parts[0].strip() if len(parts) > 0 else ""
+        county = parts[1].strip() if len(parts) > 1 else ""
 
-        # Update default address or first address
-        addr = db.query(models.Address).filter(
-            models.Address.user_id == current_user.user_id,
-            models.Address.is_default == True
-        ).first()
+        result = await db.execute(
+            select(models.Address).filter(
+                models.Address.user_id == current_user.user_id,
+                models.Address.is_default == True
+            )
+        )
+        addr = result.scalars().first()
+        
         if not addr:
-            addr = db.query(models.Address).filter(models.Address.user_id == current_user.user_id).first()
+            result = await db.execute(
+                select(models.Address).filter(models.Address.user_id == current_user.user_id)
+            )
+            addr = result.scalars().first()
 
         if addr:
-            addr.city = city
-            addr.state = state
+            # UPDATED: Using Kenyan fields
+            addr.town_city = town_city
+            addr.county = county
         else:
             new_addr = models.Address(
                 user_id=current_user.user_id,
-                city=city,
-                state=state,
+                # UPDATED: Using Kenyan fields
+                town_city=town_city,
+                county=county,
                 is_default=True,
                 address_type="farm" if current_user.role == models.UserRole.FARMER else "business",
                 street_address="Primary Location"
             )
             db.add(new_addr)
 
-    db.commit()
-    db.refresh(current_user)
+    await db.commit()
+    await db.refresh(current_user)
 
-    return get_profile(current_user=current_user, db=db)
+    return await get_profile(current_user=current_user, db=db)

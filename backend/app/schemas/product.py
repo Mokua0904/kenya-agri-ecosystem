@@ -11,8 +11,16 @@ class ProductBase(BaseModel):
     type: ProductType
     description: Optional[str] = None
     price_per_unit: Decimal
+    currency: Optional[str] = "KES" # Added for MkulimaTrade
     unit_of_measure: Optional[str] = None
     stock_quantity: Decimal
+    
+    # B2B / Export specific fields
+    min_order_quantity: Optional[Decimal] = Decimal("1.0")
+    is_organic: Optional[bool] = False
+    export_ready: Optional[bool] = False
+    certifications: Optional[str] = None
+    
     harvest_date: Optional[date] = None
     shelf_life_days: Optional[int] = None
     farming_method: Optional[str] = None
@@ -29,8 +37,16 @@ class ProductUpdate(BaseModel):
     type: Optional[ProductType] = None
     description: Optional[str] = None
     price_per_unit: Optional[Decimal] = None
+    currency: Optional[str] = None
     unit_of_measure: Optional[str] = None
     stock_quantity: Optional[Decimal] = None
+    
+    # B2B / Export specific fields
+    min_order_quantity: Optional[Decimal] = None
+    is_organic: Optional[bool] = None
+    export_ready: Optional[bool] = None
+    certifications: Optional[str] = None
+    
     harvest_date: Optional[date] = None
     shelf_life_days: Optional[int] = None
     farming_method: Optional[str] = None
@@ -61,4 +77,3 @@ class Category(BaseModel):
 
     class Config:
         from_attributes = True
-

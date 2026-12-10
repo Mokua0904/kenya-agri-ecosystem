@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { capturePayment } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
+import { Smartphone, CreditCard, Building2, Banknote, ShieldCheck, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 
 interface PaymentProcessorProps {
   orderId: number;
@@ -12,7 +13,7 @@ interface PaymentProcessorProps {
 interface PaymentMethod {
   id: string;
   name: string;
-  icon: string;
+  icon: React.ElementType;
   description: string;
 }
 
@@ -27,36 +28,31 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({
   const [error, setError] = useState<string>('');
   const navigate = useNavigate();
 
+  // Updated for Kenyan and International B2B payments
   const paymentMethods: PaymentMethod[] = [
     {
-      id: 'upi',
-      name: 'UPI',
-      icon: '📱',
-      description: 'Pay using UPI apps',
+      id: 'mpesa',
+      name: 'M-Pesa',
+      icon: Smartphone,
+      description: 'Pay via Safaricom M-Pesa STK Push',
     },
     {
       id: 'card',
       name: 'Credit/Debit Card',
-      icon: '💳',
-      description: 'Visa, Mastercard, RuPay',
+      icon: CreditCard,
+      description: 'Visa, Mastercard (International)',
     },
     {
-      id: 'netbanking',
-      name: 'Net Banking',
-      icon: '🏦',
-      description: 'All major banks',
-    },
-    {
-      id: 'wallet',
-      name: 'Wallet',
-      icon: '👛',
-      description: 'Paytm, PhonePe, Google Pay',
+      id: 'bank_transfer',
+      name: 'Bank Transfer (SWIFT)',
+      icon: Building2,
+      description: 'For large B2B export transactions',
     },
     {
       id: 'cod',
       name: 'Cash on Delivery',
-      icon: '💵',
-      description: 'Pay when you receive',
+      icon: Banknote,
+      description: 'Pay upon local collection/delivery',
     },
   ];
 
@@ -70,13 +66,13 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({
     setError('');
 
     try {
-      // Generate transaction ID
+      // Generate a mock transaction ID (In production, this comes from Stripe/M-Pesa)
       const transactionId = `TXN${Date.now()}${Math.random()
         .toString(36)
-        .substr(2, 9)
+        .substring(2, 9)
         .toUpperCase()}`;
 
-      // Simulate payment gateway processing
+      // Simulate payment gateway processing (e.g., M-Pesa prompt, Stripe 3D Secure)
       await simulatePaymentGateway(selectedMethod);
 
       // Capture payment on backend
@@ -125,21 +121,23 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({
   };
 
   return (
-    <div className="payment-processor bg-white rounded-lg shadow-lg p-6">
+    <div className="bg-white rounded-2xl shadow-xs border border-border p-6 md:p-8">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Complete Payment</h2>
-        <p className="text-gray-600">Order ID: #{orderId}</p>
+        <h2 className="font-heading text-2xl font-bold text-black mb-1">Complete Payment</h2>
+        <p className="text-muted text-sm">Order ID: #{orderId}</p>
       </div>
 
       {/* Amount Display */}
-      <div className="amount-display mb-6 p-6 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border-2 border-green-200">
-        <p className="text-sm text-gray-600 mb-1">Total Amount</p>
-        <p className="text-4xl font-bold text-green-700">₹{amount.toFixed(2)}</p>
+      <div className="mb-8 p-6 bg-sage/5 rounded-2xl border border-sage/20 text-center">
+        <p className="text-sm text-muted mb-1 uppercase tracking-wider font-semibold">Total Amount Due</p>
+        <p className="text-4xl font-heading font-bold text-sage">
+          KSh {amount.toLocaleString('en-KE', { minimumFractionDigits: 2 })}
+        </p>
       </div>
 
       {/* Payment Methods */}
-      <div className="payment-methods mb-6">
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">
+      <div className="mb-6">
+        <h3 className="text-sm font-semibold text-black mb-3 uppercase tracking-wider">
           Select Payment Method
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -151,19 +149,25 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({
                 setError('');
               }}
               disabled={loading}
-              className={`p-4 border-2 rounded-lg flex items-start gap-3 transition-all text-left ${
+              className={`p-4 border-2 rounded-xl flex items-start gap-3 transition-all text-left relative ${
                 selectedMethod === method.id
-                  ? 'border-green-500 bg-green-50 shadow-md'
-                  : 'border-gray-300 hover:border-green-300 hover:shadow-sm'
+                  ? 'border-terracotta bg-terracotta/5 shadow-sm'
+                  : 'border-border hover:border-terracotta/30 hover:bg-offwhite'
               } ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
-              <span className="text-3xl">{method.icon}</span>
-              <div className="flex-1">
-                <p className="font-semibold text-gray-800">{method.name}</p>
-                <p className="text-xs text-gray-500 mt-1">{method.description}</p>
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                selectedMethod === method.id ? 'bg-terracotta text-white' : 'bg-offwhite text-muted'
+              }`}>
+                <method.icon className="w-5 h-5" />
+              </div>
+              <div className="flex-1 pr-6">
+                <p className={`font-semibold ${selectedMethod === method.id ? 'text-terracotta' : 'text-black'}`}>
+                  {method.name}
+                </p>
+                <p className="text-xs text-muted mt-0.5 leading-tight">{method.description}</p>
               </div>
               {selectedMethod === method.id && (
-                <span className="text-green-600 text-xl">✓</span>
+                <CheckCircle2 className="w-5 h-5 text-terracotta absolute top-4 right-4" />
               )}
             </button>
           ))}
@@ -172,11 +176,9 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({
 
       {/* Error Message */}
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-red-600 text-sm flex items-center gap-2">
-            <span className="text-xl">⚠️</span>
-            {error}
-          </p>
+        <div className="mb-6 p-4 bg-danger/5 border border-danger/20 rounded-xl flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-danger shrink-0 mt-0.5" />
+          <p className="text-danger text-sm font-medium">{error}</p>
         </div>
       )}
 
@@ -184,46 +186,27 @@ const PaymentProcessor: React.FC<PaymentProcessorProps> = ({
       <button
         onClick={handlePayment}
         disabled={loading || !selectedMethod}
-        className={`w-full py-4 px-6 rounded-lg font-semibold text-white text-lg transition-all ${
+        className={`w-full py-4 px-6 rounded-xl font-heading font-semibold text-white text-lg transition-all flex items-center justify-center gap-2 ${
           loading || !selectedMethod
-            ? 'bg-gray-400 cursor-not-allowed'
-            : 'bg-green-600 hover:bg-green-700 active:scale-95'
+            ? 'bg-border text-muted cursor-not-allowed shadow-none'
+            : 'bg-terracotta hover:bg-terracotta-dark active:scale-[0.98] shadow-md hover:shadow-lg'
         }`}
       >
         {loading ? (
-          <span className="flex items-center justify-center gap-3">
-            <svg
-              className="animate-spin h-5 w-5 text-white"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
-            </svg>
+          <>
+            <Loader2 className="w-5 h-5 animate-spin" />
             Processing Payment...
-          </span>
+          </>
         ) : (
-          `Pay ₹${amount.toFixed(2)}`
+          `Pay KSh ${amount.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`
         )}
       </button>
 
       {/* Security Info */}
-      <div className="mt-6 pt-6 border-t border-gray-200">
-        <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-          <span className="text-green-600">🔒</span>
-          <p>Secure payment gateway • 256-bit encryption</p>
+      <div className="mt-8 pt-6 border-t border-light">
+        <div className="flex items-center justify-center gap-2 text-sm text-muted">
+          <ShieldCheck className="w-5 h-5 text-sage" />
+          <p className="font-medium">Secure 256-bit encrypted payment gateway</p>
         </div>
       </div>
     </div>

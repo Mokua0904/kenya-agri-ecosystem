@@ -5,7 +5,7 @@ import { useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import KisanBot from './components/KisanBot';
+import MkulimaBot from './components/MkulimaBot'; // Fixed import name
 import ProtectedRoute from './components/ProtectedRoute';
 import HomePage from './pages/HomePage';
 import FeaturesPage from './pages/FeaturesPage';
@@ -36,22 +36,25 @@ function RoleDashboardRedirect() {
     </div>
   );
   if (!isAuthenticated) return <Navigate to="/auth" replace />;
+  
   const map: Record<UserRole, string> = {
     farmer: '/dashboard/farmer',
     buyer: '/dashboard/buyer',
     seller: '/dashboard/seller',
+    importer: '/dashboard/buyer',
   };
+  
   return <Navigate to={map[role!]} replace />;
 }
 
-/** Layout wrapper — Navbar + Footer + KisanBot */
+/** Layout wrapper — Navbar + Footer + MkulimaBot */
 function PublicLayout({ children, showBot = false }: { children: React.ReactNode; showBot?: boolean }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
-      {showBot && <KisanBot />}
+      {showBot && <MkulimaBot />}
     </div>
   );
 }
@@ -62,7 +65,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
-      <KisanBot />
+      <MkulimaBot />
     </div>
   );
 }
@@ -147,7 +150,7 @@ function App() {
             } />
 
             <Route path="/dashboard/buyer" element={
-              <ProtectedRoute role="buyer">
+              <ProtectedRoute allowedRoles={['buyer', 'importer']}>
                 <DashboardLayout>
                   <BuyerDashboard />
                 </DashboardLayout>
@@ -162,7 +165,7 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* ── Legacy URL redirects (keep old links working) ── */}
+            {/* ── Legacy URL redirects ── */}
             <Route path="/farmer-dashboard" element={<Navigate to="/dashboard/farmer" replace />} />
             <Route path="/buyer-dashboard" element={<Navigate to="/dashboard/buyer" replace />} />
 

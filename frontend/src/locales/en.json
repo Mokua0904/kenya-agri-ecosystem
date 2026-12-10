@@ -21,16 +21,16 @@
     "careers": "Careers",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
-    "description": "Your Digital Saathi in the Field. From precision farming to secure selling — empowering Indian agriculture with IoT, AI, and trust.",
-    "builtFor": "Built for Indian Agriculture",
-    "languages08": "08 Languages",
+    "description": "Connecting Kenyan farmers directly to local buyers and international importers. From precision farming to secure exports — eliminating the middleman.",
+    "builtFor": "Built for Kenyan Agriculture",
+    "languages08": "English & Kiswahili",
     "voiceEnabled": "Voice Enabled",
     "securePayments": "Secure Payments"
   },
   "home": {
     "heroTitle1": "Smart Farming.",
     "heroTitle2": "Better Yields.",
-    "heroSubtitle": "Empowering Indian farmers with AI-driven disease detection, IoT soil monitoring, and a direct marketplace to sell produce at the best prices.",
+    "heroSubtitle": "Empowering Kenyan farmers with AI-driven disease detection, IoT soil monitoring, and a direct marketplace to sell produce at the best prices.",
     "startFarming": "Start Farming Smarter",
     "howItWorks": "See How it Works",
     "stats": {
@@ -55,9 +55,9 @@
         "m3": "Treatment guidance"
       },
       "schemes": {
-        "title": "Government Schemes Finder",
-        "desc": "Access all central and state government schemes you're eligible for — PM Kisan, KCC, insurance and subsidies.",
-        "m1": "50+ schemes covered",
+        "title": "Kenyan Schemes Finder",
+        "desc": "Access all national and county government schemes you're eligible for — AFC Loans, KLIP Insurance, and subsidies.",
+        "m1": "10+ schemes covered",
         "m2": "Instant eligibility check",
         "m3": "Direct application links"
       },
@@ -72,7 +72,7 @@
         "title": "Secure Transactions & Farmer Score",
         "desc": "Digital contracts with escrow payments, quality verification, and reputation scoring for better credit access.",
         "m1": "98% payment success",
-        "m2": "< 5 min UPI payout",
+        "m2": "< 5 min M-Pesa payout",
         "m3": "< 2% dispute rate"
       }
     },
@@ -82,16 +82,16 @@
         "desc": "Create profile, draw boundaries on map, connect IoT sensors — all in minutes."
       },
       "2": {
-        "title": "Government Schemes Finder",
+        "title": "Kenyan Schemes Finder",
         "desc": "Receive soil reports, pest alerts, disease identification, yield forecasts, and fertilizer plans."
       },
       "3": {
         "title": "Sell Smart",
-        "desc": "List produce, compare buyer offers, and get paid securely via escrow with UPI."
+        "desc": "List produce, compare buyer offers, and get paid securely via escrow with M-Pesa."
       }
     },
     "voiceSupported": "Voice Supported",
-    "languages": "08 Languages",
+    "languages": "English & Kiswahili",
     "securePayments": "Secure Payments",
     "joinBuyer": "Join as Buyer",
     "watchDemo": "Watch Demo",
@@ -100,25 +100,25 @@
     "howItWorksTitle": "How It Works",
     "howItWorksSubtitle": "From sowing to selling — we're with you every step.",
     "fiveModules": "5 Powerful Modules",
-    "platformTitle": "Complete Farm-to-Market Platform",
+    "platformTitle": "Complete Farm-to-Export Platform",
     "platformSubtitle": "Each module strengthens the others — creating a data flywheel that improves every season.",
     "exploreModule": "Explore Module",
     "advantage": "Our Advantage",
     "flywheelTitle": "The Data Flywheel Effect",
     "flywheelSubtitle": "Each season of data makes the entire platform smarter for everyone.",
-    "heroSaathi": "Saathi",
+    "heroSaathi": "Partner",
     "heroInField": "in the Field",
-    "heroBadge": "IoT + AI + Marketplace for Indian Agriculture",
+    "heroBadge": "IoT + AI + Export Marketplace for Kenyan Agriculture",
     "heroTitle": "Your Digital {{saathi}} {{inField}}",
-    "heroDesc": "From soil testing to selling produce — empowering Indian farmers with precision farming, AI disease detection, and a secure marketplace.",
+    "heroDesc": "From soil testing to selling produce — empowering Kenyan farmers with precision farming, AI disease detection, and a secure marketplace.",
     "journeyTitle": "A Full Season Journey — With You",
-    "journeySubtitle": "KISAN MITRA guides farmers through every phase of the crop cycle, from sowing decisions to post-harvest sales.",
+    "journeySubtitle": "MkulimaTrade guides farmers through every phase of the crop cycle, from sowing decisions to post-harvest sales.",
     "journeyPhases": {
       "preSowing": { "title": "Pre-Sowing", "desc": "Install soil sensors → view pH/NPK report → buy recommended fertilizer through marketplace." },
       "emergence": { "title": "Emergence", "desc": "Scan pheromone traps weekly → receive outbreak alerts → apply recommended treatments." },
-      "midSeason": { "title": "Mid-Season", "desc": "Check eligible government schemes → apply for PM Kisan, KCC or crop insurance → get subsidy directly in bank account." },
+      "midSeason": { "title": "Mid-Season", "desc": "Check eligible government schemes → apply for AFC Loans or KLIP insurance → get subsidy directly in bank account." },
       "preHarvest": { "title": "Pre-Harvest", "desc": "View yield estimate + price forecast → compare buyers → list crop at best price." },
-      "sale": { "title": "Sale", "desc": "Accept best offer → escrow contract created → pickup scheduled → quality verified → instant UPI payout." }
+      "sale": { "title": "Sale", "desc": "Accept best offer → escrow contract created → pickup scheduled → quality verified → instant M-Pesa payout." }
     },
     "flywheelItems": {
       "data": { "title": "Soil & Pest Data", "desc": "IoT sensors and AI scans feed real-time soil health and pest outbreak data into the platform" },
@@ -127,7 +127,7 @@
       "adoption": { "title": "More Adoption", "desc": "More users → more data → smarter AI and better outcomes next season" }
     },
     "buyerSection": {
-      "badge": "For Buyers & Procurement Teams",
+      "badge": "For Buyers & Importers",
       "title": "Procurement Intelligence, Not Just Trading",
       "subtitle": "Predictive supply insights, verified quality data, and full farmer reliability.",
       "exploreBtn": "Explore Buyer Dashboard",
@@ -144,8 +144,8 @@
     "transformDesc": "Set up your profile, connect sensors, and start getting AI-driven recommendations today.",
     "startJourney": "Start Your Journey",
     "learnMore": "Learn More",
-    "readyToTransformTitle": "Ready to Transform Agriculture?",
-    "readyToTransformSubtitle": "Join thousands of farmers and buyers already using KISAN MITRA to grow better, sell smarter, and build trust.",
+    "readyToTransformTitle": "Ready to Transform Kenyan Agriculture?",
+    "readyToTransformSubtitle": "Join thousands of farmers and buyers already using MkulimaTrade to grow better, sell smarter, and build trust.",
     "getStartedFree": "Get Started Free",
     "exploreFeatures": "Explore Features",
     "demoSoon": "Demo Coming Soon",
@@ -153,19 +153,32 @@
     "close": "Close"
   },
   "marketplace": {
-    "title": "KISAN MITRA Marketplace",
-    "subtitle": "Browse verified farm listings with quality data, pest records, and Farmer Score.",
-    "searchPlaceholder": "Search crops, locations...",
+    "title": "MkulimaTrade Marketplace",
+    "subtitle": "Browse verified Kenyan farm listings. Source organic produce, connect with farmers directly, and secure export-ready lots.",
+    "searchPlaceholder": "Search crops, counties...",
     "filters": "Filters",
     "priceLow": "Price: Low → High",
     "priceHigh": "Price: High → Low",
-    "scoreTitle": "Farmer Score",
+    "scoreTitle": "Farmer Rating",
     "distance": "Distance",
-    "anyScore": "Any Score",
+    "anyScore": "Any Rating",
     "listings": "listings",
     "noListingsTitle": "No listings found",
     "noListingsDesc": "Adjust your filters or search query.",
-    "marketInsights": "Market Insights"
+    "marketInsights": "Kenyan Market Insights (Weekly)",
+    "quickCrops": "Quick Crops",
+    "advancedFilters": "Filters",
+    "clearFilters": "Reset Filters",
+    "category": "Category",
+    "allCategories": "All Categories",
+    "priceRange": "Price Range (KSh)",
+    "min": "Min",
+    "max": "Max",
+    "farmingMethod": "Farming Method",
+    "any": "Any",
+    "organic": "Organic",
+    "traditional": "Traditional",
+    "exportReady": "Export Ready"
   },
   "farmerDash": {
     "title": "Farmer Dashboard",
@@ -175,7 +188,8 @@
       "overview": "Overview",
       "soil": "Soil Health",
       "pest": "Pest Monitor",
-      "schemes": "Government Schemes",
+      "disease": "Disease Scanner",
+      "schemes": "Kenyan Schemes",
       "market": "Marketplace",
       "transactions": "Transactions",
       "profile": "Profile"
@@ -197,11 +211,11 @@
   },
   "featuresPage": {
     "platformFeatures": "Platform Features",
-    "heroTitle": "Everything You Need, From Soil to Sale",
+    "heroTitle": "Everything You Need, From Soil to Export",
     "heroSubtitle": "5 integrated modules that work together as a data flywheel — improving predictions, pricing, and outcomes every season.",
-    "builtFor": "Built for Every Indian Farmer",
+    "builtFor": "Built for Every Kenyan Farmer",
     "builtForSubtitle": "Accessibility, security, and intelligence designed for real-world conditions.",
-    "ctaTitle": "Start Using KISAN MITRA Today",
+    "ctaTitle": "Start Using MKULIMATRADE Today",
     "ctaSubtitle": "Set up your farm profile and begin receiving AI-powered recommendations in minutes.",
     "browseMarketplace": "Browse Marketplace",
     "offlineMode": {
@@ -216,34 +230,29 @@
   "marketplaceContext": {
     "farmer": "Available Farmer",
     "locations": {
-      "punjab": "Punjab",
-      "mp": "Madhya Pradesh",
-      "mh": "Maharashtra",
-      "up": "Uttar Pradesh",
-      "rj": "Rajasthan",
-      "tl": "Telangana"
+      "nairobi": "Nairobi",
+      "nakuru": "Nakuru",
+      "kiambu": "Kiambu",
+      "uasin_gishu": "Uasin Gishu",
+      "machakos": "Machakos",
+      "mombasa": "Mombasa"
     },
     "crops": {
-      "wheat1": "Wheat HD-2967",
-      "wheat2": "Wheat PBW-343",
-      "wheat3": "Wheat Lok-1",
-      "soybean": "Soybean JS-335",
-      "rice1": "Rice Basmati",
-      "rice2": "Rice Sona Masoori",
-      "mustard": "Mustard Pusa Bold",
-      "chickpea": "Chickpea Desi",
-      "wheat": "Wheat",
-      "rice": "Rice",
-      "mustard_gen": "Mustard",
-      "soybean_gen": "Soybean"
+      "maize": "Maize",
+      "tea": "Tea",
+      "coffee": "Coffee",
+      "avocado": "Avocado",
+      "potatoes": "Potatoes",
+      "beans": "Beans",
+      "rice": "Rice"
     },
     "categories": {
       "all": "All",
-      "wheat": "Wheat",
-      "rice": "Rice",
-      "mustard": "Mustard",
-      "soybean": "Soybean",
-      "chickpea": "Chickpea"
+      "maize": "Maize",
+      "tea": "Tea",
+      "coffee": "Coffee",
+      "avocado": "Avocado",
+      "potatoes": "Potatoes"
     },
     "grade": "Grade",
     "moisture": "Moisture"
@@ -261,10 +270,10 @@
       "save": "Save Profile & Get Started",
       "isSeller": "Register as Seller (Marketplace Access)",
       "business": "Business / Farm Name",
-      "gstin": "GSTIN (Optional)"
+      "gstin": "KRA PIN (Optional)"
     },
     "overview": {
-      "welcomeTitle": "Welcome to KISAN MITRA!",
+      "welcomeTitle": "Welcome to MkulimaTrade!",
       "welcomeSubtitle": "Set up your farm profile to unlock personalized soil health reports, pest alerts, yield forecasts, and marketplace access.",
       "welcomeBtn": "Setup Farm Profile"
     },
@@ -312,10 +321,10 @@
       "btnUpload": "Upload Lab Report"
     },
     "pest": {
-      "scanTrap": "📸 Scan Pheromone Trap",
+      "scanTrap": "Scan Pheromone Trap",
       "uploadTrap": "Upload Trap Photo",
       "descTrap": "Take a clear photo of your sticky trap for AI analysis",
-      "scanLeaf": "🍃 Scan Leaf / Crop",
+      "scanLeaf": "Scan Leaf / Crop",
       "uploadLeaf": "Upload Leaf Photo",
       "descLeaf": "Photo of leaf showing symptoms for disease identification",
       "btnCamera": "Open Camera",
@@ -323,9 +332,9 @@
       "historyDesc": "No scans yet. Upload trap or leaf photos to see detection results here."
     },
     "schemes": {
-      "title": "Government Schemes & Subsidies",
+      "title": "Kenyan Schemes & Subsidies",
       "none": "No Schemes Applied Yet",
-      "desc": "Check your eligibility for central and state schemes like PM-Kisan, KCC, and soil health subsidies.",
+      "desc": "Check your eligibility for national and county schemes like AFC Loans, KLIP, and soil health subsidies.",
       "btnCheck": "Check Eligibility",
       "btnBook": "Apply for Scheme"
     },
@@ -369,7 +378,7 @@
       "selectType": "Select type",
       "location": "Location *",
       "crops": "Crop Preferences",
-      "gst": "GST / FSSAI Document",
+      "gst": "KRA PIN / Export License",
       "uploadDst": "Click to upload verification documents",
       "submit": "Submit for Verification",
       "miller": "Miller",
@@ -380,7 +389,7 @@
       "process": "Processor"
     },
     "overview": {
-      "welcomeTitle": "Welcome to KISAN MITRA Buyer Portal",
+      "welcomeTitle": "Welcome to MkulimaTrade Buyer Portal",
       "welcomeSub": "Complete your business onboarding to access supply forecasts, verified listings, and procurement tools.",
       "setupBtn": "Setup Business Profile",
       "alertsTitle": "Procurement Alerts",
@@ -411,7 +420,7 @@
       "desc": "Browse listings and make your first purchase to see orders here."
     },
     "analytics": {
-      "cost": "Avg. Cost vs Mandi",
+      "cost": "Avg. Cost vs Local Market",
       "track": "Complete orders to track",
       "quality": "Quality Compliance",
       "noData": "No data yet",
@@ -444,14 +453,14 @@
       "name": "Business / Shop Name *",
       "type": "Seller Type",
       "selectType": "Select seller type",
-      "location": "Location (City, State) *",
-      "license": "Seed / Fertilizer / FSSAI License Number",
-      "documents": "Registration Documents (GST/License PDF)",
+      "location": "Location (Town, County) *",
+      "license": "KRA PIN / Export License Number",
+      "documents": "Registration Documents (KRA/PDF)",
       "uploadDst": "Click to upload verification certificates",
       "submit": "Save Profile"
     },
     "overview": {
-      "welcomeTitle": "Namaste, {{name}}! 🙏",
+      "welcomeTitle": "Jambo, {{name}}!",
       "welcomeSubtitle": "Complete your seller onboarding to start listing seeds, fertilizers, or other agricultural equipment.",
       "setupBtn": "Complete Shop Profile",
       "recentOrders": "Recent Incoming Orders",

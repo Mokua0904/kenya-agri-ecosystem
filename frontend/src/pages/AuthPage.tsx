@@ -21,36 +21,38 @@ const ROLES: { role: UserRole; icon: React.ElementType; label: string; desc: str
   {
     role: 'buyer',
     icon: ShoppingCart,
-    label: 'Buyer',
-    desc: 'I purchase crops for business / personal use',
+    label: 'Buyer / Importer',
+    desc: 'I purchase crops for business or export',
     color: 'text-info',
     bg: 'bg-info/10 border-info/30 hover:border-info',
   },
   {
     role: 'seller',
     icon: Store,
-    label: 'Seller / FPO',
-    desc: 'I am a trader, FPO, or wholesale seller',
+    label: 'Aggregator / FPO',
+    desc: 'I am a trader, cooperative, or wholesale seller',
     color: 'text-amber',
     bg: 'bg-amber/10 border-amber/30 hover:border-amber',
   },
 ];
 
-const STATES = [
-  'Andhra Pradesh', 'Bihar', 'Gujarat', 'Haryana', 'Karnataka', 'Kerala',
-  'Madhya Pradesh', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu',
-  'Telangana', 'Uttar Pradesh', 'West Bengal', 'Uttarakhand', 'Odisha',
+// Rebranded to Kenyan Counties
+const COUNTIES = [
+  'Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Uasin Gishu', 'Kiambu', 
+  'Machakos', 'Kajiado', 'Meru', 'Nyeri', 'Kakamega', 'Bungoma', 
+  'Trans Nzoia', 'Narok', 'Bomet', 'Kericho', 'Kisii', 'Kilifi'
 ];
 
-const CROPS = ['Wheat', 'Rice', 'Maize', 'Soybean', 'Cotton', 'Sugarcane', 'Mustard', 'Chickpea', 'Groundnut', 'Tomato', 'Onion', 'Potato', 'Other'];
-const BIZ_TYPES = ['Miller', 'Trader', 'Exporter', 'Cooperative', 'Retailer', 'Processor', 'FPO', 'Other'];
+// Rebranded to Kenyan Crops
+const CROPS = ['Maize', 'Beans', 'Tea', 'Coffee', 'Avocado', 'Potato', 'Rice', 'Wheat', 'Sugarcane', 'Horticulture', 'Livestock', 'Other'];
+const BIZ_TYPES = ['Exporter', 'Trader', 'Cooperative', 'Retailer', 'Processor', 'FPO', 'Other'];
 
 const SEEDED_PROFILES = [
-  { name: 'Rajesh Kumar', phone: '9812345670', role: 'farmer' as UserRole, desc: '5 Acres Chickpea' },
-  { name: 'Anita Devi', phone: '9812345671', role: 'farmer' as UserRole, desc: '2 Acres Wheat' },
-  { name: 'Agro Inputs Ltd', phone: '9812345674', role: 'seller' as UserRole, desc: 'Seeds & Fertilizer' },
-  { name: 'Amit Verma', phone: '9812345676', role: 'buyer' as UserRole, desc: 'Grain Miller' },
-  { name: 'Meera Reddy', phone: '9812345677', role: 'buyer' as UserRole, desc: 'FMCG Retailer' },
+  { name: 'Mokua Farms', phone: '0712345678', role: 'farmer' as UserRole, desc: '5 Acres Maize' },
+  { name: 'Wanjiku Produce', phone: '0723456789', role: 'farmer' as UserRole, desc: '2 Acres Avocado' },
+  { name: 'Agro Inputs Ltd', phone: '0734567890', role: 'seller' as UserRole, desc: 'Seeds & Fertilizer' },
+  { name: 'Nairobi Grain Co', phone: '0745678901', role: 'buyer' as UserRole, desc: 'Grain Miller' },
+  { name: 'EuroFresh Importers', phone: '0756789012', role: 'buyer' as UserRole, desc: 'International Buyer' },
 ];
 
 export default function AuthPage() {
@@ -70,7 +72,7 @@ export default function AuthPage() {
 
   // Onboard fields
   const [fullName, setFullName] = useState('');
-  const [state, setState] = useState('');
+  const [county, setCounty] = useState('');
   const [city, setCity] = useState('');
   const [cropType, setCropType] = useState('');
   const [farmSize, setFarmSize] = useState('');
@@ -104,7 +106,19 @@ export default function AuthPage() {
     setStep('phone');
   };
 
-  // One-click login using seeded test profiles (OTP is always 123456 in live dev DB)
+  // Helper to map frontend roles to backend Enums
+  const getBackendRole = (role: UserRole) => {
+    if (role === 'seller') return 'VENDOR';
+    return role.toUpperCase();
+  };
+
+  // Helper to map backend Enum back to frontend routing
+  const mapBackendRole = (role: string): UserRole => {
+    if (role === 'VENDOR') return 'seller';
+    return role.toLowerCase() as UserRole;
+  };
+
+  // One-click login using seeded test profiles
   const handleQuickLogin = async (prof: typeof SEEDED_PROFILES[number]) => {
     setQuickLoginLoading(prof.phone);
     setError('');
@@ -112,11 +126,14 @@ export default function AuthPage() {
       setPhone(prof.phone);
       setSelectedRole(prof.role);
       await sendOtp(prof.phone);
-      const { isNewUser, actualRole } = await verifyOtp(prof.phone, '123456', prof.role);
+      
+      const backendRole = getBackendRole(prof.role);
+      const { isNewUser, actualRole } = await verifyOtp(prof.phone, '123456', backendRole);
+      
       if (isNewUser) {
         setStep('onboard');
       } else {
-        navigateToDashboard(actualRole);
+        navigateToDashboard(mapBackendRole(actualRole));
       }
     } catch (e: any) {
       setError(e.message || 'Quick login failed — check backend is running');
@@ -125,7 +142,7 @@ export default function AuthPage() {
   };
 
   const handleSendOtp = async () => {
-    if (phone.length < 10) { setError('Enter a valid 10-digit number'); return; }
+    if (phone.length < 9) { setError('Enter a valid phone number'); return; }
     setError('');
     setIsLoading(true);
     try {
@@ -161,11 +178,13 @@ export default function AuthPage() {
     setError('');
     setIsLoading(true);
     try {
-      const { isNewUser, actualRole } = await verifyOtp(phone, code, selectedRole);
+      const backendRole = getBackendRole(selectedRole);
+      const { isNewUser, actualRole } = await verifyOtp(phone, code, backendRole);
+      
       if (isNewUser) {
         setStep('onboard');
       } else {
-        navigateToDashboard(actualRole);
+        navigateToDashboard(mapBackendRole(actualRole));
       }
     } catch (e: any) {
       setError(e.message || 'Invalid OTP');
@@ -183,7 +202,7 @@ export default function AuthPage() {
     try {
       const profileData: Record<string, string> = {
         full_name: fullName.trim(),
-        location: `${city}, ${state}`.trim().replace(/^,\s*|,\s*$/, ''),
+        location: `${city}, ${county}`.trim().replace(/^,\s*|,\s*$/, ''),
         preferred_language: 'en',
       };
       if (selectedRole === 'farmer') {
@@ -202,14 +221,13 @@ export default function AuthPage() {
     }
   };
 
-
   const navigateToDashboard = (role: UserRole) => {
     const map: Record<UserRole, string> = {
       farmer: '/dashboard/farmer',
       buyer: '/dashboard/buyer',
       seller: '/dashboard/seller',
     };
-    navigate(redirectTo !== '/dashboard' ? redirectTo : map[role], { replace: true });
+    navigate(redirectTo !== '/dashboard' ? redirectTo : map[role] || '/dashboard/buyer', { replace: true });
   };
 
   const roleInfo = ROLES.find((r) => r.role === selectedRole);
@@ -223,7 +241,7 @@ export default function AuthPage() {
             <Sprout className="w-5 h-5 text-white" />
           </div>
           <span className="font-heading text-lg font-bold text-black">
-            KISAN<span className="text-terracotta">MITRA</span>
+            MKULIMA<span className="text-terracotta">TRADE</span>
           </span>
         </Link>
         {step !== 'role' && (
@@ -366,7 +384,7 @@ export default function AuthPage() {
                 </label>
                 <div className="flex gap-3">
                   <div className="flex items-center px-4 py-3.5 bg-offwhite border border-border rounded-xl text-sm font-semibold text-dark shrink-0">
-                    🇮🇳 +91
+                    🇰🇪 +254
                   </div>
                   <input
                     type="tel"
@@ -374,7 +392,7 @@ export default function AuthPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleSendOtp(); }}
-                    placeholder="98765 43210"
+                    placeholder="712 345 678"
                     className="flex-1 px-4 py-3.5 bg-offwhite border border-border rounded-xl text-sm font-medium tracking-widest outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition-all"
                     autoFocus
                   />
@@ -444,7 +462,7 @@ export default function AuthPage() {
 
               <button
                 onClick={handleSendOtp}
-                disabled={isLoading || phone.length < 10}
+                disabled={isLoading || phone.length < 9}
                 className="w-full py-4 bg-terracotta text-white font-heading font-semibold rounded-xl hover:bg-terracotta-dark transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isLoading ? (
@@ -463,7 +481,7 @@ export default function AuthPage() {
                 Verify your number
               </h1>
               <p className="text-muted text-sm mb-8">
-                Enter the 6-digit OTP sent to <strong className="text-black">+91 {phone}</strong>
+                Enter the 6-digit OTP sent to <strong className="text-black">+254 {phone}</strong>
               </p>
 
               <div className="bg-white rounded-2xl p-6 shadow-sm border border-border mb-4">
@@ -559,26 +577,26 @@ export default function AuthPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">
-                      State
+                      County
                     </label>
                     <select
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
+                      value={county}
+                      onChange={(e) => setCounty(e.target.value)}
                       className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm outline-none focus:border-terracotta appearance-none"
                     >
-                      <option value="">Select state</option>
-                      {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      <option value="">Select County</option>
+                      {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">
-                      City / District
+                      Town / City
                     </label>
                     <input
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="e.g. Ludhiana"
+                      placeholder="e.g. Nakuru"
                       className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition-all"
                     />
                   </div>
@@ -627,7 +645,7 @@ export default function AuthPage() {
                         type="text"
                         value={businessName}
                         onChange={(e) => setBusinessName(e.target.value)}
-                        placeholder="e.g. Sharma Grain Traders"
+                        placeholder="e.g. Mokua Traders"
                         className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/15 transition-all"
                       />
                     </div>

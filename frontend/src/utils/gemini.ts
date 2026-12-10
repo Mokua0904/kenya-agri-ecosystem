@@ -1,5 +1,5 @@
-// KisanBot — Gemini API Utility
-// Handles all communication with Google Gemini API for the KisanMitra chatbot
+// MkulimaBot — Gemini API Utility
+// Handles all communication with Google Gemini API for the MkulimaTrade chatbot
 
 export interface Message {
   role: 'user' | 'model';
@@ -9,28 +9,16 @@ export interface Message {
 const LANGUAGE_NAMES: Record<string, string> = {
   // Short codes (what i18n.language usually returns)
   'en': 'English',
-  'hi': 'Hindi',
-  'pa': 'Punjabi',
-  'mr': 'Marathi',
-  'ta': 'Tamil',
-  'te': 'Telugu',
-  'bn': 'Bengali',
-  'gu': 'Gujarati',
+  'sw': 'Kiswahili',
   // Full locale codes (fallback)
-  'en-IN': 'English',
-  'hi-IN': 'Hindi',
-  'pa-IN': 'Punjabi',
-  'mr-IN': 'Marathi',
-  'ta-IN': 'Tamil',
-  'te-IN': 'Telugu',
-  'bn-IN': 'Bengali',
-  'gu-IN': 'Gujarati',
+  'en-KE': 'English',
+  'sw-KE': 'Kiswahili',
 };
 
-/** Resolves language name from any locale code format (e.g. 'en', 'en-IN', 'en-US') */
+/** Resolves language name from any locale code format (e.g. 'en', 'en-KE', 'en-US') */
 function getLangName(lang: string): string {
-  if (!lang) return 'Hindi';
-  // Try exact match first, then try the first part (e.g. 'en' from 'en-US')
+  if (!lang) return 'English';
+  // Try exact match first, then try the first part (e.g. 'en' from 'en-KE')
   return LANGUAGE_NAMES[lang] || LANGUAGE_NAMES[lang.split('-')[0]] || 'English';
 }
 
@@ -100,7 +88,7 @@ async function callGeminiRaw(
   throw new Error(`Connectivity: ${lastError}`);
 }
 
-export async function askKisanBot(
+export async function askMkulimaBot(
   history: Message[],
   userMessage: string,
   language: string
@@ -111,7 +99,7 @@ export async function askKisanBot(
     throw new Error('GEMINI_API_KEY_MISSING');
   }
 
-  const systemPrompt = `You are KisanBot, an expert Indian agriculture assistant on the KisanMitra platform. Always respond ONLY in ${getLangName(language)}. Use simple words for a rural farmer. Keep answer short (2-4 sentences).`;
+  const systemPrompt = `You are MkulimaBot, an expert Kenyan agriculture assistant on the MkulimaTrade platform. Always respond ONLY in ${getLangName(language)}. Use simple words for a rural Kenyan farmer. Keep answer short (2-4 sentences).`;
 
   const recentHistory = history.slice(-MAX_HISTORY);
   const contents = recentHistory.map((msg) => ({
@@ -134,10 +122,10 @@ export async function askKisanBot(
 
 function i18n_fallback_error(lang: string) {
   const errors: Record<string, string> = {
-    'hi-IN': 'Maaf kijiye, abhi KisanBot kaam nahi kar raha hai. Kripya thodi der baad koshish karein.',
-    'en-IN': 'Sorry, KisanBot is currently unavailable. Please try again in a few minutes.',
+    'sw': 'Samahani, MkulimaBot haipatikani kwa sasa. Tafadhali jaribu tena baada ya dakika chache.',
+    'en': 'Sorry, MkulimaBot is currently unavailable. Please try again in a few minutes.',
   };
-  return errors[lang] || errors['hi-IN'];
+  return errors[lang.split('-')[0]] || errors['en'];
 }
 
 // Specialized analysis for Soil Health
@@ -149,9 +137,9 @@ export async function getSoilAnalysis(
   const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY_MISSING');
 
-  const systemInstruction = `You are a Soil Scientist at KisanMitra. Respond ONLY in ${getLangName(language)}. Be practical and helpful.`;
+  const systemInstruction = `You are a Soil Scientist at MkulimaTrade. Respond ONLY in ${getLangName(language)}. Be practical and helpful.`;
   const prompt = `
-    Analyze this soil report for an Indian farmer planning to grow ${crop || 'crops'}:
+    Analyze this soil report for a Kenyan farmer planning to grow ${crop || 'crops'}:
     - pH: ${soilData.ph}, N: ${soilData.n}, P: ${soilData.p}, K: ${soilData.k}
 
     Respond in ${getLangName(language)}. Provide status, fertilizers needed, and one organic tip in max 5 sentences.
@@ -173,7 +161,7 @@ export async function getDiseaseAnalysis(
   const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY_MISSING');
 
-  const systemInstruction = `You are a Plant Pathologist (Crop Doctor) at KisanMitra. Respond ONLY in ${getLangName(language)}.`;
+  const systemInstruction = `You are a Plant Pathologist (Crop Doctor) at MkulimaTrade. Respond ONLY in ${getLangName(language)}.`;
   const prompt = `Diagnose and provide treatment, prevention, and an organic solution for "${disease.replace(/_/g, ' ')}" in ${crop || 'the plant'}. Respond in ${getLangName(language)}. Max 6 sentences.`;
 
   try {
@@ -211,7 +199,7 @@ export async function getWeatherTasks(
     .join('\n');
 
   const prompt = `
-You are a precision farm advisor for an Indian farmer growing ${crop || 'mixed crops'}.
+You are a precision farm advisor for a Kenyan farmer growing ${crop || 'mixed crops'}.
 
 3-day weather forecast:
 ${forecastText}
@@ -228,7 +216,7 @@ Respond ONLY as a valid JSON array in this exact format — no extra text:
 ]
   `;
 
-  const systemInstruction = `You are a crop calendar AI at KisanMitra. Always respond ONLY with a valid JSON array. Never add markdown, headings, or explanations.`;
+  const systemInstruction = `You are a crop calendar AI at MkulimaTrade. Always respond ONLY with a valid JSON array. Never add markdown, headings, or explanations.`;
 
   try {
     const raw = await callGeminiRaw(apiKey, systemInstruction, [{ role: 'user', parts: [{ text: prompt }] }], 0.3);
@@ -257,10 +245,10 @@ export async function getSchemeEligibilityAnalysis(
     throw new Error('GEMINI_API_KEY_MISSING');
   }
 
-  const systemInstruction = `You are a Government Schemes Consultant & Agronomist at KisanMitra. Respond ONLY in ${getLangName(language)}. Be highly structured, informative, and encouraging.`;
+  const systemInstruction = `You are a Government Schemes Consultant & Agronomist at MkulimaTrade. Respond ONLY in ${getLangName(language)}. Be highly structured, informative, and encouraging.`;
 
   const prompt = `
-    Analyze government scheme eligibility for this farmer:
+    Analyze government scheme eligibility for this Kenyan farmer:
     - Farmer Name: ${userProfile.name}
     - Location: ${userProfile.location}
     - Farm Size: ${userProfile.farmSize} Acres
@@ -273,8 +261,8 @@ export async function getSchemeEligibilityAnalysis(
     Generate a comprehensive analysis in ${getLangName(language)}. Include:
     1. **Eligibility Evaluation**: Explain why this farmer is eligible/partially eligible based on their farm size of ${userProfile.farmSize} acres and crop ${userProfile.cropType} in ${userProfile.location}.
     2. **Key Subsidies / Benefits**: Summarize what specific benefits they can unlock.
-    3. **Document Checklist**: List required documents e.g., Aadhaar Card, Land Record / Khatauni, Bank Passbook, Passport Photo, Mobile linked to Aadhaar.
-    4. **Step-by-step Application Guide**: Simple, practical steps to apply online or offline via local CSC/Pragathi centers.
+    3. **Document Checklist**: List required documents (e.g., National ID, KRA PIN, Land Title Deed / Registry Document, Bank Account / M-Pesa details, Passport Photo).
+    4. **Step-by-step Application Guide**: Simple, practical steps to apply online or offline via Huduma Centre or local Ministry of Agriculture offices.
 
     Format the response with bullet points, numbered lists, and bold subheadings so it looks clean and premium when rendered. Keep it to max 6-8 sentences total, making it highly readable.
   `;

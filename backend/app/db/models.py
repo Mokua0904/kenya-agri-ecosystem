@@ -10,6 +10,7 @@ class UserRole(str, enum.Enum):
     FARMER = "FARMER"
     VENDOR = "VENDOR"
     BUYER = "BUYER"
+    IMPORTER = "IMPORTER" # Added for international B2B buyers
 
 class ProductType(str, enum.Enum):
     PRODUCE = "PRODUCE"
@@ -39,15 +40,20 @@ class User(Base):
     email = Column(String(255), unique=True, index=True)
     password_hash = Column(String(255), nullable=False)
     role = Column(Enum(UserRole), nullable=False)
-    user_uuid = Column(String(36), unique=True, index=True, default=lambda: str(uuid.uuid4()), server_default=func.gen_random_uuid()) # Added UUID
+    user_uuid = Column(String(36), unique=True, index=True, default=lambda: str(uuid.uuid4()))
     is_verified = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Profile details
     farm_size = Column(String(50), nullable=True)
     crop_type = Column(String(100), nullable=True)
     business_name = Column(String(255), nullable=True)
     business_type = Column(String(100), nullable=True)
     preferred_language = Column(String(50), nullable=True, default="en")
-
+    
+    # MkulimaTrade specific fields
+    country = Column(String(100), default="Kenya") # Useful for Importers
+    tax_id = Column(String(100), nullable=True) # KRA PIN for Kenyans, VAT/EORI for importers
 
     addresses = relationship("Address", back_populates="user")
     products = relationship("Product", back_populates="seller")
@@ -69,9 +75,9 @@ class Address(Base):
     user_id = Column(Integer, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
     address_type = Column(String(50))
     street_address = Column(Text)
-    city = Column(String(100))
-    state = Column(String(100))
-    pincode = Column(String(20))
+    town_city = Column(String(100)) # Renamed from city
+    county = Column(String(100)) # Renamed from state
+    postal_code = Column(String(20)) # Renamed from pincode
     is_default = Column(Boolean, default=False)
 
     user = relationship("User", back_populates="addresses")
@@ -85,13 +91,21 @@ class Product(Base):
     name = Column(String(255), nullable=False)
     description = Column(Text)
     price_per_unit = Column(Numeric(10, 2), nullable=False)
+    currency = Column(String(10), default="KES") # Local currency
     unit_of_measure = Column(String(50))
     stock_quantity = Column(Numeric(10, 2), nullable=False)
+    
+    # B2B / Export specific fields
+    min_order_quantity = Column(Numeric(10, 2), default=1.0) # Bulk buying requirement
+    is_organic = Column(Boolean, default=False) # Chemical-free certification
+    export_ready = Column(Boolean, default=False) # Ready for international shipping
+    certifications = Column(Text, nullable=True) # e.g., "Global GAP, Phytosanitary"
+    
     harvest_date = Column(Date)
     shelf_life_days = Column(Integer)
     farming_method = Column(String(100))
     image_url = Column(Text)
-    product_uuid = Column(String(36), unique=True, index=True, default=lambda: str(uuid.uuid4()), server_default=func.gen_random_uuid()) # Added UUID
+    product_uuid = Column(String(36), unique=True, index=True, default=lambda: str(uuid.uuid4()))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     is_active = Column(Boolean, default=True)
 
@@ -115,7 +129,7 @@ class Order(Base):
     order_id = Column(Integer, primary_key=True, index=True)
     buyer_id = Column(Integer, ForeignKey("users.user_id", ondelete="RESTRICT"), nullable=False)
     total_amount = Column(Numeric(10, 2), nullable=False)
-    order_uuid = Column(String(36), unique=True, index=True, default=lambda: str(uuid.uuid4()), server_default=func.gen_random_uuid()) # Added UUID
+    order_uuid = Column(String(36), unique=True, index=True, default=lambda: str(uuid.uuid4()))
     shipping_address_id = Column(Integer, ForeignKey("addresses.address_id", ondelete="SET NULL"))
     current_status = Column(Enum(OrderStatus), default=OrderStatus.PENDING)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

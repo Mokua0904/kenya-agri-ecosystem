@@ -1,25 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Sprout, ChevronDown, Globe, Wheat, ShoppingCart, Store, LogOut, User, LayoutDashboard } from 'lucide-react';
+import { Menu, X, Sprout, ChevronDown, Globe, Wheat, ShoppingCart, Store, LogOut, User, LayoutDashboard, Building2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
+// Rebranded to Kenyan languages
 const LANGUAGES = [
   { code: 'en', label: 'English' },
-  { code: 'hi', label: 'हिन्दी' },
-  { code: 'mr', label: 'मराठी' },
-  { code: 'pa', label: 'ਪੰਜਾਬੀ' },
-  { code: 'gu', label: 'ગુજરાતી' },
-  { code: 'ta', label: 'தமிழ்' },
-  { code: 'te', label: 'తెలుగు' },
-  { code: 'bn', label: 'বাংলা' },
+  { code: 'sw', label: 'Kiswahili' },
 ];
 
 const ROLE_META = {
   farmer: { label: 'Farmer', icon: Wheat, color: 'text-sage-dark bg-sage/10 border-sage/20' },
   buyer:  { label: 'Buyer',  icon: ShoppingCart, color: 'text-info bg-info/10 border-info/20' },
   seller: { label: 'Seller', icon: Store,        color: 'text-amber bg-amber/10 border-amber/20' },
+  importer: { label: 'Importer', icon: Building2, color: 'text-purple-600 bg-purple-50 border-purple-200' },
 };
 
 export default function Navbar() {
@@ -71,10 +67,12 @@ export default function Navbar() {
   const textColor  = scrolled || !isHome ? 'text-black' : 'text-white';
   const hoverColor = 'hover:text-terracotta';
 
+  // Map Importer to the Buyer Dashboard
   const dashboardPath =
     role === 'farmer' ? '/dashboard/farmer' :
     role === 'buyer'  ? '/dashboard/buyer'  :
-    role === 'seller' ? '/dashboard/seller' : '/auth';
+    role === 'seller' ? '/dashboard/seller' :
+    role === 'importer' ? '/dashboard/buyer' : '/auth';
 
   const handleLogout = () => {
     logout();
@@ -118,7 +116,7 @@ export default function Navbar() {
               <span className={`font-heading text-xl font-bold tracking-tight ${
                 scrolled || !isHome ? 'text-black' : 'text-white'
               }`}>
-                KISAN<span className="text-terracotta">MITRA</span>
+                MKULIMA<span className="text-terracotta">TRADE</span>
               </span>
             </Link>
 

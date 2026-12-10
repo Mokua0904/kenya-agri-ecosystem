@@ -32,7 +32,7 @@ const STATUS_META: Record<OrderStatus, {
 
 // ── Helpers ────────────────────────────────────────────────────────
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', {
+  return new Date(iso).toLocaleDateString('en-KE', {
     day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   });
@@ -40,9 +40,7 @@ function formatDate(iso: string) {
 
 function formatCurrency(val: string | number) {
   const n = typeof val === 'string' ? parseOrderAmount(val) : val;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR', maximumFractionDigits: 2,
-  }).format(n);
+  return `KSh ${n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 // ── Progress bar ───────────────────────────────────────────────────
@@ -270,7 +268,7 @@ export default function OrderTrackingPage() {
         {/* Page title */}
         <div className="mb-8">
           <h1 className="font-heading text-2xl md:text-3xl font-bold text-black">
-            {t('orderTracking.title', 'Track Order')}
+            Track Order
           </h1>
           {order && (
             <p className="text-muted text-sm mt-1 font-mono">
@@ -351,7 +349,7 @@ export default function OrderTrackingPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-dark truncate">
-                        Product #{item.product_id}
+                        {item.product?.name || `Product #${item.product_id}`}
                       </p>
                       <p className="text-xs text-muted">
                         Qty: {item.quantity} · Seller #{item.seller_id}
@@ -410,7 +408,7 @@ export default function OrderTrackingPage() {
                 to="/marketplace"
                 className="flex-1 py-3 text-center text-sm font-semibold rounded-xl bg-info text-white hover:bg-info/90 transition-colors"
               >
-                Shop Again
+                Source Again
               </Link>
             </div>
 

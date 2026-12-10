@@ -12,9 +12,9 @@ type AddressFormState = Omit<Address, 'address_id' | 'user_id'>;
 const EMPTY_FORM: AddressFormState = {
   address_type: "home",
   street_address: "",
-  city: "",
-  state: "",
-  pincode: "",
+  town_city: "",
+  county: "",
+  postal_code: "",
   is_default: false,
 };
 
@@ -22,8 +22,8 @@ const ADDRESS_TYPE_CONFIG: Record<string, { label: string; icon: React.ReactNode
   home: {
     label: "Home",
     icon: <Home className="w-3.5 h-3.5" />,
-    color: "text-emerald-700",
-    bg: "bg-emerald-100",
+    color: "text-terracotta",
+    bg: "bg-terracotta/10",
   },
   farm: {
     label: "Farm",
@@ -48,9 +48,7 @@ const ADDRESS_TYPE_CONFIG: Record<string, { label: string; icon: React.ReactNode
 function AddressTypeBadge({ type }: { type: string }) {
   const config = ADDRESS_TYPE_CONFIG[type] ?? ADDRESS_TYPE_CONFIG.other;
   return (
-    <span
-      className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${config.bg} ${config.color}`}
-    >
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${config.bg} ${config.color}`}>
       {config.icon}
       {config.label}
     </span>
@@ -59,16 +57,16 @@ function AddressTypeBadge({ type }: { type: string }) {
 
 function SkeletonCard() {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 space-y-3 animate-pulse">
+    <div className="rounded-2xl border border-border bg-white p-5 space-y-3 animate-pulse">
       <div className="flex justify-between">
-        <div className="h-5 w-16 bg-gray-100 rounded-full" />
-        <div className="h-5 w-20 bg-gray-100 rounded-full" />
+        <div className="h-5 w-16 bg-light rounded-full" />
+        <div className="h-5 w-20 bg-light rounded-full" />
       </div>
-      <div className="h-4 w-3/4 bg-gray-100 rounded" />
-      <div className="h-4 w-1/2 bg-gray-100 rounded" />
+      <div className="h-4 w-3/4 bg-light rounded" />
+      <div className="h-4 w-1/2 bg-light rounded" />
       <div className="flex gap-2 pt-1">
-        <div className="h-7 w-16 bg-gray-100 rounded-lg" />
-        <div className="h-7 w-16 bg-gray-100 rounded-lg" />
+        <div className="h-7 w-16 bg-light rounded-lg" />
+        <div className="h-7 w-16 bg-light rounded-lg" />
       </div>
     </div>
   );
@@ -117,9 +115,9 @@ export default function AddressManager({ userId }: Props) {
     setForm({
       address_type: addr.address_type,
       street_address: addr.street_address,
-      city: addr.city,
-      state: addr.state,
-      pincode: addr.pincode,
+      town_city: addr.town_city,
+      county: addr.county,
+      postal_code: addr.postal_code,
       is_default: addr.is_default,
     });
     setFormError(null);
@@ -133,14 +131,11 @@ export default function AddressManager({ userId }: Props) {
 
   // ── save ───────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (!form.street_address.trim() || !form.city.trim() || !form.state.trim() || !form.pincode.trim()) {
+    if (!form.street_address.trim() || !form.town_city.trim() || !form.county.trim()) {
       setFormError("Please fill in all required fields.");
       return;
     }
-    if (!/^\d{6}$/.test(form.pincode)) {
-      setFormError("Pincode must be exactly 6 digits.");
-      return;
-    }
+    
     try {
       setSaving(true);
       setFormError(null);
@@ -182,19 +177,19 @@ export default function AddressManager({ userId }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-green-100 flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-green-600" />
+            <div className="w-9 h-9 rounded-xl bg-terracotta/10 flex items-center justify-center">
+              <MapPin className="w-5 h-5 text-terracotta" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-gray-900 leading-tight">My Addresses</h2>
-              <p className="text-xs text-gray-400">
+              <h2 className="text-base font-semibold text-black leading-tight">My Addresses</h2>
+              <p className="text-xs text-muted">
                 {loading ? "Loading…" : `${addresses.length} saved address${addresses.length !== 1 ? "es" : ""}`}
               </p>
             </div>
           </div>
           <button
             onClick={openCreate}
-            className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 active:scale-95 text-white text-sm font-medium px-4 py-2 rounded-xl transition-all duration-150 shadow-sm shadow-green-200"
+            className="flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark active:scale-95 text-white text-sm font-medium px-4 py-2 rounded-xl transition-all duration-150 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             Add Address
@@ -203,7 +198,7 @@ export default function AddressManager({ userId }: Props) {
 
         {/* Global error */}
         {error && (
-          <div className="flex items-start justify-between bg-red-50 border border-red-100 text-red-700 text-sm rounded-xl px-4 py-3 gap-3">
+          <div className="flex items-start justify-between bg-danger/10 border border-danger/20 text-danger text-sm rounded-xl px-4 py-3 gap-3">
             <span>{error}</span>
             <button onClick={() => setError(null)} className="shrink-0 mt-0.5">
               <X className="w-4 h-4" />
@@ -218,15 +213,15 @@ export default function AddressManager({ userId }: Props) {
             <SkeletonCard />
           </div>
         ) : addresses.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 border-2 border-dashed border-gray-200 rounded-2xl text-center">
-            <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center mb-3">
-              <MapPin className="w-7 h-7 text-gray-300" />
+          <div className="flex flex-col items-center justify-center py-14 border-2 border-dashed border-border rounded-2xl text-center bg-white">
+            <div className="w-14 h-14 bg-offwhite rounded-2xl flex items-center justify-center mb-3">
+              <MapPin className="w-7 h-7 text-muted" />
             </div>
-            <p className="text-sm font-medium text-gray-500">No addresses saved yet</p>
-            <p className="text-xs text-gray-400 mt-1 mb-4">Add your home, farm, or office address</p>
+            <p className="text-sm font-medium text-dark">No addresses saved yet</p>
+            <p className="text-xs text-muted mt-1 mb-4">Add your home, farm, or office address</p>
             <button
               onClick={openCreate}
-              className="text-sm text-green-600 hover:text-green-700 font-medium flex items-center gap-1"
+              className="text-sm text-terracotta hover:text-terracotta-dark font-medium flex items-center gap-1"
             >
               <Plus className="w-4 h-4" /> Add your first address
             </button>
@@ -238,15 +233,15 @@ export default function AddressManager({ userId }: Props) {
                 key={addr.address_id}
                 className={`relative rounded-2xl border p-5 space-y-2.5 transition-all duration-200 hover:shadow-md ${
                   addr.is_default
-                    ? "border-green-300 bg-gradient-to-br from-green-50 to-emerald-50 shadow-sm shadow-green-100"
-                    : "border-gray-100 bg-white hover:border-gray-200"
+                    ? "border-sage bg-gradient-to-br from-sage/5 to-white shadow-sm"
+                    : "border-border bg-white hover:border-terracotta/30"
                 }`}
               >
                 {/* Top row */}
                 <div className="flex items-start justify-between gap-2">
                   <AddressTypeBadge type={addr.address_type} />
                   {addr.is_default && (
-                    <span className="flex items-center gap-1 text-xs bg-green-600 text-white px-2 py-0.5 rounded-full font-medium">
+                    <span className="flex items-center gap-1 text-xs bg-sage text-white px-2 py-0.5 rounded-full font-medium">
                       <Star className="w-3 h-3 fill-white" />
                       Default
                     </span>
@@ -255,11 +250,13 @@ export default function AddressManager({ userId }: Props) {
 
                 {/* Address text */}
                 <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-gray-800 leading-snug">{addr.street_address}</p>
-                  <p className="text-sm text-gray-500">
-                    {addr.city}, {addr.state}
+                  <p className="text-sm font-medium text-black leading-snug">{addr.street_address}</p>
+                  <p className="text-sm text-muted">
+                    {addr.town_city}, {addr.county}
                   </p>
-                  <p className="text-xs text-gray-400 font-mono tracking-wide">{addr.pincode}</p>
+                  {addr.postal_code && (
+                    <p className="text-xs text-muted font-mono tracking-wide">{addr.postal_code}</p>
+                  )}
                 </div>
 
                 {/* Actions */}
@@ -274,7 +271,7 @@ export default function AddressManager({ userId }: Props) {
                   <button
                     onClick={() => handleDelete(addr.address_id)}
                     disabled={deletingId === addr.address_id}
-                    className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-600 hover:bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1.5 text-xs text-danger hover:text-danger-dark hover:bg-danger/5 border border-danger/20 rounded-lg px-3 py-1.5 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Trash2 className="w-3 h-3" />
                     {deletingId === addr.address_id ? "Deleting…" : "Delete"}
@@ -292,30 +289,30 @@ export default function AddressManager({ userId }: Props) {
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm px-4 pb-4 sm:pb-0"
           onClick={(e) => e.target === e.currentTarget && closeForm()}
         >
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
             {/* Modal header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-green-100 flex items-center justify-center">
-                  <MapPin className="w-4 h-4 text-green-600" />
+                <div className="w-7 h-7 rounded-lg bg-terracotta/10 flex items-center justify-center">
+                  <MapPin className="w-4 h-4 text-terracotta" />
                 </div>
-                <h3 className="font-semibold text-gray-900">
+                <h3 className="font-semibold text-black">
                   {editingId ? "Edit Address" : "New Address"}
                 </h3>
               </div>
               <button
                 onClick={closeForm}
-                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"
+                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-offwhite transition-colors"
               >
-                <X className="w-4 h-4 text-gray-500" />
+                <X className="w-4 h-4 text-muted" />
               </button>
             </div>
 
             {/* Modal body */}
-            <div className="px-6 py-5 space-y-4">
+            <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
               {/* Address Type */}
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-2 uppercase tracking-wide">
+                <label className="block text-xs font-semibold text-muted mb-2 uppercase tracking-wide">
                   Address Type
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -326,8 +323,8 @@ export default function AddressManager({ userId }: Props) {
                       onClick={() => setForm((f) => ({ ...f, address_type: key }))}
                       className={`flex flex-col items-center gap-1 py-2.5 rounded-xl border text-xs font-medium transition-all ${
                         form.address_type === key
-                          ? `border-green-500 ${cfg.bg} ${cfg.color} shadow-sm`
-                          : "border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50"
+                          ? `border-terracotta ${cfg.bg} ${cfg.color} shadow-sm`
+                          : "border-border text-muted hover:border-terracotta/30 hover:bg-offwhite"
                       }`}
                     >
                       {cfg.icon}
@@ -339,73 +336,73 @@ export default function AddressManager({ userId }: Props) {
 
               {/* Street Address */}
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                  Street Address <span className="text-red-400">*</span>
+                <label className="block text-xs font-semibold text-muted mb-1.5 uppercase tracking-wide">
+                  Street Address <span className="text-danger">*</span>
                 </label>
                 <input
                   value={form.street_address}
                   onChange={(e) => setForm((f) => ({ ...f, street_address: e.target.value }))}
-                  placeholder="e.g. 45, Gandhi Nagar, Near Water Tank"
-                  className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                  placeholder="e.g. 123 Kenyatta Avenue, Near Market"
+                  className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm text-black placeholder-muted focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta transition-all bg-offwhite"
                 />
               </div>
 
-              {/* City + State */}
+              {/* Town/City + County */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                    City <span className="text-red-400">*</span>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase tracking-wide">
+                    Town / City <span className="text-danger">*</span>
                   </label>
                   <input
-                    value={form.city}
-                    onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
-                    placeholder="Bhopal"
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                    value={form.town_city}
+                    onChange={(e) => setForm((f) => ({ ...f, town_city: e.target.value }))}
+                    placeholder="e.g. Nakuru"
+                    className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm text-black placeholder-muted focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta transition-all bg-offwhite"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                    State <span className="text-red-400">*</span>
+                  <label className="block text-xs font-semibold text-muted mb-1.5 uppercase tracking-wide">
+                    County <span className="text-danger">*</span>
                   </label>
                   <input
-                    value={form.state}
-                    onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-                    placeholder="Madhya Pradesh"
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                    value={form.county}
+                    onChange={(e) => setForm((f) => ({ ...f, county: e.target.value }))}
+                    placeholder="e.g. Nakuru County"
+                    className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm text-black placeholder-muted focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta transition-all bg-offwhite"
                   />
                 </div>
               </div>
 
-              {/* Pincode */}
+              {/* Postal Code */}
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                  Pincode <span className="text-red-400">*</span>
+                <label className="block text-xs font-semibold text-muted mb-1.5 uppercase tracking-wide">
+                  Postal Code
                 </label>
                 <input
-                  value={form.pincode}
-                  onChange={(e) => setForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
-                  placeholder="462001"
+                  value={form.postal_code || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, postal_code: e.target.value.replace(/\D/g, "").slice(0, 5) }))}
+                  placeholder="e.g. 20100"
                   inputMode="numeric"
-                  maxLength={6}
-                  className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-gray-800 placeholder-gray-300 font-mono focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                  maxLength={5}
+                  className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm text-black placeholder-muted font-mono focus:outline-none focus:ring-2 focus:ring-terracotta/20 focus:border-terracotta transition-all bg-offwhite"
                 />
               </div>
 
               {/* Default toggle */}
               <div
-                className="flex items-center justify-between p-3.5 rounded-xl border border-gray-100 bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors"
+                className="flex items-center justify-between p-3.5 rounded-xl border border-border bg-offwhite cursor-pointer hover:bg-light transition-colors"
                 onClick={() => setForm((f) => ({ ...f, is_default: !f.is_default }))}
               >
                 <div className="flex items-center gap-2.5">
-                  <Star className={`w-4 h-4 ${form.is_default ? "text-green-600 fill-green-600" : "text-gray-400"}`} />
+                  <Star className={`w-4 h-4 ${form.is_default ? "text-sage fill-sage" : "text-muted"}`} />
                   <div>
-                    <p className="text-sm font-medium text-gray-700">Set as default</p>
-                    <p className="text-xs text-gray-400">Used automatically at checkout</p>
+                    <p className="text-sm font-medium text-dark">Set as default</p>
+                    <p className="text-xs text-muted">Used automatically at checkout</p>
                   </div>
                 </div>
                 <div
                   className={`w-11 h-6 rounded-full transition-colors duration-200 flex items-center px-0.5 ${
-                    form.is_default ? "bg-green-500" : "bg-gray-200"
+                    form.is_default ? "bg-sage" : "bg-border"
                   }`}
                 >
                   <div
@@ -418,24 +415,24 @@ export default function AddressManager({ userId }: Props) {
 
               {/* Form error */}
               {formError && (
-                <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+                <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg px-3 py-2 font-medium">
                   {formError}
                 </p>
               )}
             </div>
 
             {/* Modal footer */}
-            <div className="flex gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50">
+            <div className="flex gap-3 px-6 py-4 border-t border-border bg-offwhite/50">
               <button
                 onClick={closeForm}
-                className="flex-1 border border-gray-200 bg-white rounded-xl py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors font-medium"
+                className="flex-1 border border-border bg-white rounded-xl py-2.5 text-sm text-dark hover:bg-offwhite transition-colors font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm shadow-green-200"
+                className="flex-1 bg-terracotta hover:bg-terracotta-dark disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm"
               >
                 {saving ? (
                   <>

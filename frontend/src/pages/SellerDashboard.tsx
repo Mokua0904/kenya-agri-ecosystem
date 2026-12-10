@@ -4,7 +4,7 @@ import {
   MapPin, ChevronRight, Clock, DollarSign,
   Plus, Edit, Trash2, Loader2, Search, Bell, Upload,
   CheckCircle2, X, Star, AlertTriangle,
-  UploadCloud
+  UploadCloud, Globe, Leaf
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
@@ -65,6 +65,12 @@ export default function SellerDashboard() {
   const [prodShelfLife, setProdShelfLife] = useState('');
   const [prodFarmingMethod, setProdFarmingMethod] = useState('Conventional');
   const [prodImageUrl, setProdImageUrl] = useState('');
+  
+  // NEW B2B / Export Form States
+  const [prodMoq, setProdMoq] = useState('1');
+  const [prodIsOrganic, setProdIsOrganic] = useState(false);
+  const [prodExportReady, setProdExportReady] = useState(false);
+  const [prodCertifications, setProdCertifications] = useState('');
 
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,6 +112,10 @@ export default function SellerDashboard() {
     setProdShelfLife('');
     setProdFarmingMethod('Conventional');
     setProdImageUrl('');
+    setProdMoq('1');
+    setProdIsOrganic(false);
+    setProdExportReady(false);
+    setProdCertifications('');
   };
 
   const populateForm = (p: ApiProduct) => {
@@ -120,6 +130,12 @@ export default function SellerDashboard() {
     setProdShelfLife(p.shelf_life_days ? String(p.shelf_life_days) : '');
     setProdFarmingMethod(p.farming_method || 'Conventional');
     setProdImageUrl(p.image_url || '');
+    
+    // B2B Fields
+    setProdMoq(String(parseFloat(p.min_order_quantity) || '1'));
+    setProdIsOrganic(p.is_organic || false);
+    setProdExportReady(p.export_ready || false);
+    setProdCertifications(p.certifications || '');
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,6 +174,12 @@ export default function SellerDashboard() {
         farming_method: prodFarmingMethod,
         image_url: prodImageUrl || undefined,
         seller_id: user?.user_id || 0,
+        // B2B Fields
+        min_order_quantity: Number(prodMoq),
+        is_organic: prodIsOrganic,
+        export_ready: prodExportReady,
+        certifications: prodCertifications || undefined,
+        currency: 'KES'
       };
 
       if (editingProduct) {
@@ -287,8 +309,8 @@ export default function SellerDashboard() {
             <div className="flex items-center gap-3 mb-1">
               <h1 className="font-heading text-2xl md:text-3xl font-bold text-black">
                 {profileSetup
-                  ? t('sd.overview.welcomeTitle', 'Namaste, {{name}}! 🙏', { name: user?.full_name })
-                  : t('sd.title', 'Seller Dashboard')}
+                  ? `Jambo, ${user?.full_name}!`
+                  : 'Seller Dashboard'}
               </h1>
               {user?.is_verified && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber/10 text-amber text-xs font-semibold rounded-full border border-amber/20">
@@ -303,7 +325,7 @@ export default function SellerDashboard() {
                   {location} {businessType ? ` · ${businessType}` : ''}
                 </>
               ) : (
-                t('sd.overview.welcomeSubtitle', 'Complete your seller onboarding to start listing products')
+                'Complete your seller onboarding to start listing products'
               )}
             </p>
           </div>
@@ -315,7 +337,7 @@ export default function SellerDashboard() {
               onClick={() => { resetForm(); setShowProductModal(true); }}
               className="inline-flex items-center gap-2 px-5 py-3 bg-amber text-white rounded-xl font-semibold hover:bg-amber-light transition-all shadow-md transform hover:-translate-y-0.5"
             >
-              <Plus className="w-4 h-4" /> {t('sd.inventory.addInput', 'List New Item')}
+              <Plus className="w-4 h-4" /> List New Item
             </button>
           </div>
         </div>
@@ -346,28 +368,28 @@ export default function SellerDashboard() {
                 <div className="w-20 h-20 bg-amber/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber/20 animate-pulse-slow">
                   <Store className="w-10 h-10 text-amber" />
                 </div>
-                <h2 className="font-heading text-2xl font-bold text-black">{t('sd.setup.title', 'Seller Onboarding')}</h2>
-                <p className="text-medium text-sm mt-1">{t('sd.setup.subtitle', 'Complete verification to unlock sales and inventory tools')}</p>
+                <h2 className="font-heading text-2xl font-bold text-black">Seller Onboarding</h2>
+                <p className="text-medium text-sm mt-1">Complete verification to unlock sales and inventory tools</p>
               </div>
               <div className="space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-dark mb-2">{t('sd.setup.name', 'Business / Shop Name *')}</label>
+                  <label className="block text-sm font-medium text-dark mb-2">Business / Shop Name *</label>
                   <input
                     type="text"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g. Bharat Agri Inputs"
+                    placeholder="e.g. Kenyan Agri Inputs"
                     className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-dark mb-2">{t('sd.setup.type', 'Seller Type')}</label>
+                  <label className="block text-sm font-medium text-dark mb-2">Seller Type</label>
                   <select
                     value={businessType}
                     onChange={(e) => setBusinessType(e.target.value)}
                     className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none appearance-none"
                   >
-                    <option value="">{t('sd.setup.selectType', 'Select type')}</option>
+                    <option value="">Select type</option>
                     <option value="Input Dealer">Seed & Fertilizer Dealer</option>
                     <option value="FPO">Farmer Producer Organization (FPO)</option>
                     <option value="Trader">Agricultural Trader</option>
@@ -376,47 +398,41 @@ export default function SellerDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-dark mb-2">{t('sd.setup.location', 'Location (City, State) *')}</label>
+                  <label className="block text-sm font-medium text-dark mb-2">Location (Town, County) *</label>
                   <input
                     type="text"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g. Bathinda, Punjab"
+                    placeholder="e.g. Nakuru, Nakuru County"
                     className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-dark mb-2">{t('sd.setup.license', 'License Number (Seed/Fertilizer/GSTIN)')}</label>
+                  <label className="block text-sm font-medium text-dark mb-2">License Number (KRA PIN / Export License)</label>
                   <input
                     type="text"
                     value={cropPrefs}
                     onChange={(e) => setCropPrefs(e.target.value)}
-                    placeholder="e.g. GSTIN34AAACB1234F1Z0"
+                    placeholder="e.g. P051234567X"
                     className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-dark mb-2">{t('sd.setup.documents', 'Upload Certificates')}</label>
+                  <label className="block text-sm font-medium text-dark mb-2">Upload Certificates</label>
                   <div className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-amber hover:bg-amber/5 transition-all cursor-pointer">
                     <Upload className="w-8 h-8 text-muted mx-auto mb-2" />
-                    <p className="text-sm text-medium">{t('sd.setup.uploadDst', 'Click to upload registration PDF / Image')}</p>
+                    <p className="text-sm text-medium">Click to upload registration PDF / Image</p>
                   </div>
                 </div>
                 <div className="pt-2">
-                  <label className="block text-sm font-medium text-dark mb-2">{t('fd.setup.lang', 'Preferred Language')}</label>
+                  <label className="block text-sm font-medium text-dark mb-2">Preferred Language</label>
                   <select
                     value={i18n.language.split('-')[0]}
                     onChange={(e) => i18n.changeLanguage(e.target.value)}
                     className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none appearance-none"
                   >
                     <option value="en">English</option>
-                    <option value="hi">हिन्दी</option>
-                    <option value="pa">ਪੰਜਾਬੀ</option>
-                    <option value="mr">मराठी</option>
-                    <option value="gu">ગુજરાતી</option>
-                    <option value="ta">தமிழ்</option>
-                    <option value="te">తెలుగు</option>
-                    <option value="bn">বাংলা</option>
+                    <option value="sw">Kiswahili</option>
                   </select>
                 </div>
                 <button
@@ -424,7 +440,7 @@ export default function SellerDashboard() {
                   disabled={!businessName || !location}
                   className="w-full py-4 bg-amber hover:bg-amber-light text-white font-heading font-bold rounded-xl transition-all shadow-md text-base disabled:opacity-50"
                 >
-                  {t('sd.setup.submit', 'Save Profile')}
+                  Save Profile
                 </button>
               </div>
             </div>
@@ -437,13 +453,13 @@ export default function SellerDashboard() {
             {!profileSetup && (
               <div className="bg-gradient-to-r from-amber/10 to-clay/10 border-2 border-dashed border-amber/30 rounded-2xl p-6 md:p-8 text-center">
                 <Store className="w-12 h-12 text-amber mx-auto mb-4" />
-                <h3 className="font-heading text-xl font-bold text-black mb-2">Welcome to the KISAN MITRA Seller Portal!</h3>
-                <p className="text-medium text-sm mb-4 max-w-md mx-auto">{t('sd.overview.welcomeSubtitle', 'Complete your seller onboarding to start listing products')}</p>
+                <h3 className="font-heading text-xl font-bold text-black mb-2">Welcome to the MkulimaTrade Seller Portal!</h3>
+                <p className="text-medium text-sm mb-4 max-w-md mx-auto">Complete your seller onboarding to start listing products.</p>
                 <button
                   onClick={() => setActiveTab('profile')}
                   className="px-6 py-3 bg-amber hover:bg-amber-light text-white rounded-xl font-semibold transition-colors shadow-md"
                 >
-                  {t('sd.overview.setupBtn', 'Complete Shop Profile')}
+                  Complete Shop Profile
                 </button>
               </div>
             )}
@@ -451,10 +467,10 @@ export default function SellerDashboard() {
             {/* Performance Stats Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: t('sd.stats.revenue', 'Total Revenue'), value: profileSetup ? `₹${totalRevenue}` : '₹0', icon: DollarSign, bg: 'bg-emerald-500/10', color: 'text-emerald-600' },
-                { label: t('sd.stats.listings', 'Active Listings'), value: sellerProducts.length.toString(), icon: Package, bg: 'bg-amber/10', color: 'text-amber' },
-                { label: t('sd.stats.pending', 'Pending Orders'), value: pendingOrdersCount.toString(), icon: ShoppingCart, bg: 'bg-terracotta/10', color: 'text-terracotta' },
-                { label: t('sd.stats.rating', 'Seller Rating'), value: '4.8 ★', icon: Star, bg: 'bg-blue-500/10', color: 'text-blue-500' },
+                { label: 'Total Revenue', value: profileSetup ? `KSh ${totalRevenue.toLocaleString('en-KE')}` : 'KSh 0', icon: DollarSign, bg: 'bg-emerald-500/10', color: 'text-emerald-600' },
+                { label: 'Active Listings', value: sellerProducts.length.toString(), icon: Package, bg: 'bg-amber/10', color: 'text-amber' },
+                { label: 'Pending Orders', value: pendingOrdersCount.toString(), icon: ShoppingCart, bg: 'bg-terracotta/10', color: 'text-terracotta' },
+                { label: 'Seller Rating', value: '4.8 ★', icon: Star, bg: 'bg-blue-500/10', color: 'text-blue-500' },
               ].map((stat, i) => (
                 <div key={i} className="bg-white rounded-2xl p-5 shadow-xs border border-border hover:shadow-sm transition-all group">
                   <div className={`w-10 h-10 ${stat.bg} rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
@@ -486,7 +502,7 @@ export default function SellerDashboard() {
                       <div key={index} className="flex-1 flex flex-col items-center group relative h-full justify-end">
                         {/* Hover Tooltip */}
                         <div className="absolute -top-8 bg-black text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 font-bold">
-                          ₹{pt.sales} ({pt.orders} orders)
+                          KSh {pt.sales.toLocaleString('en-KE')} ({pt.orders} orders)
                         </div>
                         {/* Bar */}
                         <div
@@ -504,12 +520,12 @@ export default function SellerDashboard() {
               {/* Low Stock Warning List */}
               <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
                 <h3 className="font-heading text-lg font-semibold text-black mb-4 flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-terracotta" /> {t('sd.overview.lowStock', 'Low Stock Alerts')}
+                  <AlertTriangle className="w-5 h-5 text-terracotta" /> Low Stock Alerts
                 </h3>
                 {lowStockProducts.length === 0 ? (
                   <div className="py-10 text-center flex flex-col items-center">
                     <CheckCircle2 className="w-10 h-10 text-emerald-500 mb-2" />
-                    <p className="text-muted text-xs leading-relaxed">{t('sd.overview.noAlerts', 'All products are well stocked.')}</p>
+                    <p className="text-muted text-xs leading-relaxed">All products are well stocked.</p>
                   </div>
                 ) : (
                   <div className="space-y-3 max-h-[180px] overflow-y-auto pr-1">
@@ -536,7 +552,7 @@ export default function SellerDashboard() {
             <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-heading text-lg font-semibold text-black flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-terracotta" /> {t('sd.overview.recentOrders', 'Recent Incoming Orders')}
+                  <Clock className="w-5 h-5 text-terracotta" /> Recent Incoming Orders
                 </h3>
                 <button onClick={() => setActiveTab('orders')} className="text-amber text-xs font-semibold hover:underline flex items-center gap-0.5">
                   View All Orders <ChevronRight className="w-4 h-4" />
@@ -546,7 +562,7 @@ export default function SellerDashboard() {
               {sellerOrders.length === 0 ? (
                 <div className="py-12 text-center border-2 border-dashed border-border rounded-xl">
                   <ShoppingCart className="w-10 h-10 text-muted mx-auto mb-2" />
-                  <p className="text-muted text-sm">{t('sd.overview.noOrders', 'No orders received yet.')}</p>
+                  <p className="text-muted text-sm">No orders received yet.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -562,13 +578,13 @@ export default function SellerDashboard() {
                       <div key={order.order_id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-offwhite border border-border rounded-xl gap-2">
                         <div>
                           <p className="text-xs font-bold text-black">Order ID: #{order.order_id}</p>
-                          <p className="text-[10px] text-muted">Placed on: {new Date(order.created_at).toLocaleDateString()}</p>
+                          <p className="text-[10px] text-muted">Placed on: {new Date(order.created_at).toLocaleDateString('en-KE')}</p>
                         </div>
                         <div className="flex items-center gap-4">
                           <span className={`px-2.5 py-1 text-[10px] font-bold rounded-full border ${getStatusStyle(order.current_status)}`}>
                             {order.current_status}
                           </span>
-                          <span className="font-heading font-bold text-sm text-black">₹{myTotal}</span>
+                          <span className="font-heading font-bold text-sm text-black">KSh {myTotal.toLocaleString('en-KE')}</span>
                         </div>
                       </div>
                     );
@@ -588,7 +604,7 @@ export default function SellerDashboard() {
                 <Search className="absolute left-3.5 top-3 w-4 h-4 text-muted" />
                 <input
                   type="text"
-                  placeholder={t('sd.inventory.search', 'Search inventory...')}
+                  placeholder="Search inventory..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-offwhite border border-border rounded-xl text-xs focus:border-amber outline-none transition-all"
@@ -606,13 +622,13 @@ export default function SellerDashboard() {
             {filteredProducts.length === 0 ? (
               <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl bg-white">
                 <Package className="w-16 h-16 text-muted mx-auto mb-4 animate-pulse-slow" />
-                <h4 className="font-heading text-lg font-bold text-black mb-1">{t('sd.inventory.none', 'No products listed yet')}</h4>
-                <p className="text-muted text-sm mb-6 max-w-sm mx-auto">{t('sd.inventory.desc', 'Start listing farming inputs to reach local farmers.')}</p>
+                <h4 className="font-heading text-lg font-bold text-black mb-1">No products listed yet</h4>
+                <p className="text-muted text-sm mb-6 max-w-sm mx-auto">Start listing farming inputs to reach local farmers.</p>
                 <button
                   onClick={() => { resetForm(); setShowProductModal(true); }}
                   className="px-6 py-3 bg-amber hover:bg-amber-light text-white rounded-xl text-xs font-bold transition-all shadow-md inline-flex items-center gap-1.5"
                 >
-                  <Plus className="w-4 h-4" /> {t('sd.inventory.addFirst', 'Add Your First Product')}
+                  <Plus className="w-4 h-4" /> Add Your First Product
                 </button>
               </div>
             ) : (
@@ -634,9 +650,21 @@ export default function SellerDashboard() {
                             <span className="text-[10px] font-bold text-amber/60 uppercase">Agricultural Input</span>
                           </div>
                         )}
-                        <span className="absolute top-3 right-3 px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-white border border-border shadow-xs uppercase tracking-wide text-dark">
-                          {prod.farming_method || 'Conventional'}
-                        </span>
+                        <div className="absolute top-3 right-3 flex flex-col gap-1 items-end">
+                          <span className="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-white border border-border shadow-xs uppercase tracking-wide text-dark">
+                            {prod.farming_method || 'Conventional'}
+                          </span>
+                          {prod.is_organic && (
+                            <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-sage text-white shadow-xs uppercase flex items-center gap-1">
+                              <Leaf className="w-3 h-3" /> Organic
+                            </span>
+                          )}
+                          {prod.export_ready && (
+                            <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-blue-600 text-white shadow-xs uppercase flex items-center gap-1">
+                              <Globe className="w-3 h-3" /> Export
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Details */}
@@ -651,7 +679,7 @@ export default function SellerDashboard() {
                           <div>
                             <p className="text-[10px] text-muted font-semibold uppercase tracking-wider">Price</p>
                             <p className="font-heading font-bold text-amber text-sm">
-                              ₹{parseFloat(prod.price_per_unit)}{' '}
+                              KSh {parseFloat(prod.price_per_unit).toLocaleString('en-KE')}{' '}
                               <span className="text-[10px] text-muted font-normal">/ {prod.unit_of_measure}</span>
                             </p>
                           </div>
@@ -692,14 +720,14 @@ export default function SellerDashboard() {
         {activeTab === 'orders' && (
           <div className="space-y-6 animate-fade-in text-left">
             <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
-              <h3 className="font-heading text-xl font-bold text-black mb-1">{t('sd.orders.title', 'Order Fulfillment')}</h3>
-              <p className="text-muted text-xs mb-6">Manage buyer orders, update delivery status, and track UPI escrow settlements.</p>
+              <h3 className="font-heading text-xl font-bold text-black mb-1">Order Fulfillment</h3>
+              <p className="text-muted text-xs mb-6">Manage buyer orders, update delivery status, and track M-Pesa escrow settlements.</p>
 
               {sellerOrders.length === 0 ? (
                 <div className="py-16 text-center border-2 border-dashed border-border rounded-xl">
                   <Clock className="w-16 h-16 text-muted mx-auto mb-4 animate-pulse-slow" />
-                  <h4 className="font-heading text-lg font-bold text-black mb-1">{t('sd.orders.none', 'No incoming orders')}</h4>
-                  <p className="text-muted text-sm max-w-xs mx-auto">{t('sd.orders.desc', 'Farming input orders placed by local farmers will appear here instantly.')}</p>
+                  <h4 className="font-heading text-lg font-bold text-black mb-1">No incoming orders</h4>
+                  <p className="text-muted text-sm max-w-xs mx-auto">Farming input orders placed by local farmers will appear here instantly.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -720,7 +748,7 @@ export default function SellerDashboard() {
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-border/50 pb-3">
                           <div>
                             <span className="text-[10px] font-bold text-muted tracking-wide uppercase">Order ID: #{order.order_id}</span>
-                            <h4 className="font-heading font-bold text-black text-sm">Placed on: {new Date(order.created_at).toLocaleDateString()}</h4>
+                            <h4 className="font-heading font-bold text-black text-sm">Placed on: {new Date(order.created_at).toLocaleDateString('en-KE')}</h4>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-medium">Delivery Status:</span>
@@ -753,13 +781,13 @@ export default function SellerDashboard() {
                                   <div>
                                     <h5 className="font-heading font-bold text-black text-sm">{p?.name || 'Input Product'}</h5>
                                     <p className="text-muted text-xs">
-                                      Qty: {parseFloat(item.quantity)} {p?.unit_of_measure || 'bag'} @ ₹
-                                      {parseFloat(item.price_at_purchase)}/{p?.unit_of_measure || 'bag'}
+                                      Qty: {parseFloat(item.quantity)} {p?.unit_of_measure || 'bag'} @ KSh
+                                      {parseFloat(item.price_at_purchase).toLocaleString('en-KE')}/{p?.unit_of_measure || 'bag'}
                                     </p>
                                   </div>
                                 </div>
                                 <div className="text-right">
-                                  <p className="font-heading font-bold text-black text-sm">₹{parseFloat(item.price_at_purchase) * parseFloat(item.quantity)}</p>
+                                  <p className="font-heading font-bold text-black text-sm">KSh {(parseFloat(item.price_at_purchase) * parseFloat(item.quantity)).toLocaleString('en-KE')}</p>
                                 </div>
                               </div>
                             );
@@ -770,7 +798,7 @@ export default function SellerDashboard() {
                           <span className="text-[10px] text-muted font-semibold uppercase">Buyer ID: {order.buyer_id}</span>
                           <div className="text-right">
                             <span className="text-xs text-muted block">Escrow Earnings</span>
-                            <span className="font-heading font-bold text-lg text-emerald-600">₹{myOrderTotal}</span>
+                            <span className="font-heading font-bold text-lg text-emerald-600">KSh {myOrderTotal.toLocaleString('en-KE')}</span>
                           </div>
                         </div>
                       </div>
@@ -787,7 +815,7 @@ export default function SellerDashboard() {
           <div className="space-y-6 animate-fade-in text-left">
             {/* Main Charts area */}
             <div className="bg-white rounded-2xl p-6 shadow-xs border border-border">
-              <h3 className="font-heading text-xl font-bold text-black mb-1">{t('sd.analytics.title', 'Sales Performance')}</h3>
+              <h3 className="font-heading text-xl font-bold text-black mb-1">Sales Performance</h3>
               <p className="text-muted text-xs mb-6">Aggregate metrics of your farm supply shop and feedback scoring.</p>
 
               <div className="grid md:grid-cols-3 gap-4 mb-6">
@@ -807,12 +835,12 @@ export default function SellerDashboard() {
               {/* Feedbacks list */}
               <div>
                 <h4 className="font-heading text-base font-bold text-black mb-4 flex items-center gap-2">
-                  <Star className="w-5 h-5 text-amber" /> {t('sd.analytics.feedback', 'Recent Customer Reviews')}
+                  <Star className="w-5 h-5 text-amber" /> Recent Customer Reviews
                 </h4>
                 <div className="space-y-3">
                   {[
-                    { author: 'Ram Singh (Farmer)', rating: 5, comment: 'Excellent quality wheat seeds, germination rate was above 95%. Highly recommended input dealer!', date: '2 days ago' },
-                    { author: 'Gurpreet Singh (FPO Lead)', rating: 4, comment: 'Organic nitrogen fertilizers delivered on time. Looking forward to bulk wholesale orders next month.', date: '1 week ago' },
+                    { author: 'Mokua (Farmer)', rating: 5, comment: 'Excellent quality maize seeds, germination rate was above 95%. Highly recommended input dealer!', date: '2 days ago' },
+                    { author: 'Wanjiku (FPO Lead)', rating: 4, comment: 'Organic fertilizer delivered on time. Looking forward to bulk wholesale orders next month.', date: '1 week ago' },
                   ].map((rev, i) => (
                     <div key={i} className="p-4 bg-offwhite border border-border/80 rounded-xl space-y-2">
                       <div className="flex justify-between items-center">
@@ -940,7 +968,7 @@ export default function SellerDashboard() {
 
               <div className="grid sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-dark mb-1.5">Price (₹) *</label>
+                  <label className="block text-xs font-bold text-dark mb-1.5">Price (KSh) *</label>
                   <input
                     type="number"
                     required
@@ -971,7 +999,7 @@ export default function SellerDashboard() {
                     className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none appearance-none"
                   >
                     <option value="kg">kg</option>
-                    <option value="quintal">quintal</option>
+                    <option value="ton">ton</option>
                     <option value="bag">bag</option>
                     <option value="box">box</option>
                     <option value="piece">piece</option>
@@ -980,15 +1008,50 @@ export default function SellerDashboard() {
                 </div>
               </div>
 
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-dark mb-1.5">Min. Order Quantity (MOQ)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={prodMoq}
+                    onChange={(e) => setProdMoq(e.target.value)}
+                    placeholder="e.g. 100"
+                    className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-dark mb-1.5">Shelf Life (Days)</label>
+                  <input
+                    type="number"
+                    value={prodShelfLife}
+                    onChange={(e) => setProdShelfLife(e.target.value)}
+                    placeholder="e.g. 365"
+                    className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none transition-all"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-bold text-dark mb-1.5">Shelf Life (Days)</label>
+                <label className="block text-xs font-bold text-dark mb-1.5">Certifications (e.g. Global GAP, Phytosanitary)</label>
                 <input
-                  type="number"
-                  value={prodShelfLife}
-                  onChange={(e) => setProdShelfLife(e.target.value)}
-                  placeholder="e.g. 365"
+                  type="text"
+                  value={prodCertifications}
+                  onChange={(e) => setProdCertifications(e.target.value)}
+                  placeholder="Enter certifications..."
                   className="w-full px-4 py-3 bg-offwhite border border-border rounded-xl text-sm focus:border-amber focus:ring-2 focus:ring-amber/15 outline-none transition-all"
                 />
+              </div>
+
+              <div className="flex gap-6 p-4 bg-sage/5 border border-sage/20 rounded-xl">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prodIsOrganic} onChange={e => setProdIsOrganic(e.target.checked)} className="w-4 h-4 accent-sage rounded" />
+                  <span className="text-sm font-semibold text-black">Certified Organic</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prodExportReady} onChange={e => setProdExportReady(e.target.checked)} className="w-4 h-4 accent-blue-600 rounded" />
+                  <span className="text-sm font-semibold text-black">Export Ready</span>
+                </label>
               </div>
 
               {/* Product Image upload */}

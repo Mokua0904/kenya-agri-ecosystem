@@ -5,20 +5,21 @@ import {
   Leaf, BarChart3, Users,
   ArrowRight, CheckCircle2, Globe,
   Mic, Play, ChevronDown, Wheat, ScanLine, Lock,
-  FileCheck, Target, Truck, BookOpen, Microscope
+  FileCheck, Target, Truck, BookOpen, Microscope, Building2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-const HERO_IMG = 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1920&q=80';
-const HARVEST_IMG = 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=80';
+// Replaced with generic farm images (you can swap these with Kenyan farm photos later)
+const HERO_IMG = 'https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=1920&q=80';
+const HARVEST_IMG = 'https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=800&q=80';
 
 const modulesData = [
   {
     id: 'soil',
     icon: Leaf,
-    title: 'Soil Health & Fertilizer Advisor',
-    desc: 'IoT sensors measure pH, NPK, moisture & temperature. Get plot-wise nutrient recommendations and order inputs directly.',
-    metrics: ['25% less fertilizer waste', 'Plot-wise nutrient maps', 'Direct input ordering'],
+    title: 'Soil Health & Organic Certification',
+    desc: 'IoT sensors measure pH, NPK, moisture & temperature. Get plot-wise nutrient recommendations and prove your produce is chemical-free for export.',
+    metrics: ['25% less fertilizer waste', 'Organic certification', 'Plot-wise nutrient maps'],
     img: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&q=80',
     accent: 'from-sage to-sage-light',
   },
@@ -26,7 +27,7 @@ const modulesData = [
     id: 'pest',
     icon: Bug,
     title: 'Pest & Disease Monitoring',
-    desc: 'Phone-based AI scans pheromone traps. Get outbreak predictions and eco-friendly treatment plans.',
+    desc: 'Phone-based AI scans leaves. Get outbreak predictions and eco-friendly treatment plans to protect your yield and maintain organic status.',
     metrics: ['80%+ classification accuracy', 'Community outbreak alerts', 'Treatment guidance'],
     img: 'https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=600&q=80',
     accent: 'from-terracotta to-terracotta-light',
@@ -34,7 +35,7 @@ const modulesData = [
   {
     id: 'disease',
     icon: Microscope,
-    title: 'Plant Disease Detection',
+    title: 'AI Crop Doctor (Leaf Scan)',
     desc: 'Upload leaf photos using your phone camera. On-device AI identifies plant diseases, analyzes severity, and predicts spread risk using environmental and regional data.',
     metrics: ['80%+ classification accuracy', 'Instant photo diagnosis', 'Treatment guidance'],
     img: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?w=600&q=80',
@@ -43,62 +44,60 @@ const modulesData = [
   {
     id: 'schemes',
     icon: BookOpen,
-    title: 'Government Schemes Finder',
-    desc: "Discover all central and state government schemes you're eligible for — PM Kisan, KCC, crop insurance, fertilizer subsidies, and more. Apply directly from the app.",
-    metrics: ['50+ schemes covered', 'Eligibility checker', 'Direct application links'],
+    title: 'Kenyan Government Schemes Finder',
+    desc: "Discover all national and county government schemes you're eligible for — AFC Loans, KLIP Insurance, KALRO soil testing, fertilizer subsidies, and more.",
+    metrics: ['AFC & KLIP included', 'Eligibility checker', 'Direct application links'],
     img: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600&q=80',
     accent: 'from-emerald-500 to-green-600',
   },
   {
-    id: 'yield',
-    icon: TrendingUp,
-    title: 'Yield Prediction & Marketplace',
-    desc: 'AI combines soil + pest + weather data to forecast yields and market prices. Connect directly with buyers.',
-    metrics: ['15-20% MAPE accuracy', 'Real-time price forecasts', 'Direct buyer connections'],
-    img: 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=80',
-    accent: 'from-amber to-amber-light',
+    id: 'export',
+    icon: Building2,
+    title: 'Direct Export Hub (B2B)',
+    desc: 'Connect directly with international importers and local bulk buyers. Showcase your certificates (Global GAP, Phytosanitary) to command premium prices.',
+    metrics: ['Direct Importer access', 'Export-ready flags', 'Bulk order handling'],
+    img: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=600&q=80',
+    accent: 'from-blue-500 to-blue-600',
   },
   {
     id: 'secure',
     icon: Shield,
     title: 'Secure Transactions & Farmer Score',
-    desc: 'Digital contracts with escrow payments, quality verification, and reputation scoring for better credit access.',
-    metrics: ['98% payment success', '<5 min UPI payout', '<2% dispute rate'],
+    desc: 'Digital contracts with escrow payments, quality verification, and reputation scoring for better credit access with Kenyan banks.',
+    metrics: ['98% payment success', '<5 min M-Pesa payout', '<2% dispute rate'],
     img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80',
     accent: 'from-clay to-earth',
   },
 ];
 
-
-
 const journeyStepsData = [
   {
     phase: 'Pre-Sowing',
-    desc: 'Install soil sensors → view pH/NPK report → buy recommended fertilizer through marketplace.',
+    desc: 'Install soil sensors → view pH/NPK report → buy recommended fertilizer through the marketplace.',
     icon: Leaf,
     color: 'bg-sage',
   },
   {
     phase: 'Emergence',
-    desc: 'Scan pheromone traps weekly → receive outbreak alerts → apply recommended treatments.',
+    desc: 'Scan crop leaves weekly → receive outbreak alerts → apply recommended organic treatments.',
     icon: Bug,
     color: 'bg-terracotta',
   },
   {
     phase: 'Mid-Season',
-    desc: 'Check eligible government schemes → apply for PM Kisan, KCC or crop insurance → get subsidy directly in bank account.',
+    desc: 'Check eligible government schemes → apply for AFC Loans or KLIP insurance → get subsidies directly.',
     icon: BookOpen,
     color: 'bg-emerald-600',
   },
   {
     phase: 'Pre-Harvest',
-    desc: 'View yield estimate + price forecast → compare buyers → list crop at best price.',
+    desc: 'View yield estimate + price forecast → compare buyers and importers → list crop at best price.',
     icon: TrendingUp,
     color: 'bg-amber',
   },
   {
     phase: 'Sale',
-    desc: 'Accept best offer → escrow contract created → pickup scheduled → quality verified → instant UPI payout.',
+    desc: 'Accept best offer → escrow contract created → pickup scheduled → quality verified → instant M-Pesa payout.',
     icon: Shield,
     color: 'bg-clay',
   },
@@ -108,32 +107,32 @@ const buyerFeaturesData = [
   {
     icon: BarChart3,
     title: 'Supply Forecast Dashboard',
-    desc: 'Regional yield predictions 4–6 weeks before harvest.',
+    desc: 'Regional yield predictions 4–6 weeks before harvest across Kenyan counties.',
   },
   {
     icon: FileCheck,
     title: 'Verified Quality Data',
-    desc: 'Soil history, drone maps, pest records, and Farmer Score.',
+    desc: 'Soil history, organic certificates, pest records, and Farmer Score.',
   },
   {
-    icon: ScanLine,
-    title: 'Digital Quality Checks',
-    desc: 'Moisture, grade, foreign matter with photo evidence.',
+    icon: Globe,
+    title: 'Export Readiness',
+    desc: 'Filter produce by Global GAP, Phytosanitary certificates, and chemical-free status.',
   },
   {
     icon: Target,
     title: 'Full Lot Traceability',
-    desc: 'Farm-to-buyer passport for compliance & export readiness.',
+    desc: 'Farm-to-buyer passport for compliance & international export readiness.',
   },
   {
     icon: Lock,
     title: 'Secure Escrow Payments',
-    desc: 'Funds held until quality confirmed. Automated release.',
+    desc: 'Funds held securely until quality is confirmed. Automated release via Stripe or Bank Transfer.',
   },
   {
     icon: Truck,
     title: 'Logistics Integration',
-    desc: 'Schedule pickups, track shipments, verification codes.',
+    desc: 'Schedule pickups with local transporters, track shipments, and generate verification codes.',
   },
 ];
 
@@ -148,7 +147,7 @@ const flywheelData = [
     icon: BookOpen,
     accent: 'text-emerald-400',
     title: 'Scheme Matching Improves',
-    desc: 'More farmer profiles mean better eligibility matching for government schemes.',
+    desc: 'More farmer profiles mean better eligibility matching for Kenyan government schemes.',
   },
   {
     icon: TrendingUp,
@@ -160,7 +159,7 @@ const flywheelData = [
     icon: Users,
     accent: 'text-amber-light',
     title: 'Adoption Grows',
-    desc: 'Better outcomes attract more farmers and buyers, strengthening the network.',
+    desc: 'Better outcomes attract more farmers and international buyers, strengthening the network.',
   },
 ];
 
@@ -176,7 +175,7 @@ export default function HomePage() {
       <section className="relative min-h-[100svh] flex items-center">
         {/* Background Image */}
         <div className="absolute inset-0">
-          <img src={HERO_IMG} alt="Indian farmland" className="w-full h-full object-cover" />
+          <img src="https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=1920&q=80" alt="Kenyan farmland" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/30" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
         </div>
@@ -186,19 +185,19 @@ export default function HomePage() {
             {/* Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 border border-white/15 rounded-full mb-8 backdrop-blur-sm">
               <Sprout className="w-4 h-4 text-terracotta-light" />
-              <span className="text-white/80 text-sm font-medium">{t('home.heroBadge', 'IoT + AI + Marketplace for Indian Agriculture')}</span>
+              <span className="text-white/80 text-sm font-medium">{t('home.heroBadge', 'IoT + AI + Export Marketplace for Kenyan Agriculture')}</span>
             </div>
 
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold text-white leading-[1.05] mb-6">
               {t('home.heroTitle', {
-                saathi: t('home.heroSaathi', 'Saathi'),
+                saathi: t('home.heroSaathi', 'Partner'),
                 inField: t('home.heroInField', 'in the Field')
-              }).split(t('home.heroSaathi', 'Saathi')).map((part, index, array) => (
+              }).split(t('home.heroSaathi', 'Partner')).map((part, index, array) => (
                 <span key={index}>
                   {part}
                   {index < array.length - 1 && (
                     <span className="relative inline-block">
-                      <span className="text-terracotta-light">{t('home.heroSaathi', 'Saathi')}</span>
+                      <span className="text-terracotta-light">{t('home.heroSaathi', 'Partner')}</span>
                       <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 200 8" fill="none">
                         <path d="M2 6C50 2 150 2 198 6" stroke="#E08B5A" strokeWidth="3" strokeLinecap="round" />
                       </svg>
@@ -209,7 +208,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-white/60 text-lg lg:text-xl max-w-xl mb-10 leading-relaxed">
-              {t('home.heroDesc', 'From soil testing to selling produce — empowering Indian farmers with precision farming, AI insights, and a secure marketplace.')}
+              {t('home.heroDesc', 'From soil testing to selling produce — empowering Kenyan farmers with precision farming, AI insights, and a direct, secure export marketplace. No middlemen.')}
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-12">
@@ -224,7 +223,7 @@ export default function HomePage() {
                 to="/auth"
                 className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-white/10 border border-white/20 text-white font-heading font-semibold rounded-xl hover:bg-white/20 transition-all text-base backdrop-blur-sm"
               >
-                {t('home.joinBuyer', 'Join as Buyer')}
+                {t('home.joinBuyer', 'Join as Buyer / Importer')}
               </Link>
               <button
                 onClick={() => setShowVideo(true)}
@@ -244,11 +243,11 @@ export default function HomePage() {
               </div>
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4 text-terracotta-light" />
-                <span>{t('home.languages', '08 Languages')}</span>
+                <span>{t('home.languages', 'English & Kiswahili')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-terracotta-light" />
-                <span>{t('home.securePayments', 'Secure Payments')}</span>
+                <span>{t('home.securePayments', 'M-Pesa & Stripe Payments')}</span>
               </div>
             </div>
           </div>
@@ -269,7 +268,7 @@ export default function HomePage() {
               {t('home.sixModules', '6 Powerful Modules')}
             </span>
             <h2 className="font-heading text-3xl md:text-4xl lg:text-5xl font-bold text-black mb-5">
-              {t('home.platformTitle', 'Complete Farm-to-Market Platform')}
+              {t('home.platformTitle', 'Complete Farm-to-Export Platform')}
             </h2>
             <p className="text-medium text-lg max-w-2xl mx-auto">
               {t('home.platformSubtitle', 'Each module strengthens the others — creating a data flywheel that improves every season.')}
@@ -396,7 +395,7 @@ export default function HomePage() {
                 {t('home.journeyTitle', 'A Full Season Journey — With You')}
               </h2>
               <p className="text-medium text-lg mb-10 leading-relaxed">
-                {t('home.journeySubtitle', 'KISAN MITRA guides farmers through every phase of the crop cycle, from sowing decisions to post-harvest sales.')}
+                {t('home.journeySubtitle', 'MkulimaTrade guides farmers through every phase of the crop cycle, from sowing decisions to post-harvest sales.')}
               </p>
               <div className="space-y-1">
                 {journeyStepsData.map((phase, i) => (
@@ -454,13 +453,13 @@ export default function HomePage() {
         <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
           <div className="text-center mb-14">
             <span className="inline-block px-4 py-1.5 bg-info/10 text-info text-sm font-bold rounded-full mb-4 tracking-wide uppercase">
-              {t('home.buyerSection.badge', 'For Buyers & Procurement Teams')}
+              {t('home.buyerSection.badge', 'For Buyers & International Importers')}
             </span>
             <h2 className="font-heading text-3xl md:text-4xl lg:text-5xl font-bold text-black mb-5">
-              {t('home.buyerSection.title', 'Procurement Intelligence, Not Just Trading')}
+              {t('home.buyerSection.title', 'Procurement Intelligence & Export Hub')}
             </h2>
             <p className="text-medium text-lg max-w-2xl mx-auto">
-              {t('home.buyerSection.subtitle', 'Predictive supply insights, verified quality data, and full traceability.')}
+              {t('home.buyerSection.subtitle', 'Predictive supply insights, verified organic data, and full traceability for global compliance.')}
             </p>
           </div>
 
@@ -500,10 +499,10 @@ export default function HomePage() {
         <div className="relative max-w-[800px] mx-auto px-4 md:px-8 text-center">
           <Sprout className="w-12 h-12 text-terracotta-light mx-auto mb-6" />
           <h2 className="font-heading text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-5">
-            {t('home.readyToTransformTitle', 'Ready to Transform Agriculture?')}
+            {t('home.readyToTransformTitle', 'Ready to Transform Kenyan Agriculture?')}
           </h2>
           <p className="text-white/50 text-lg mb-10 max-w-xl mx-auto">
-            {t('home.readyToTransformSubtitle', 'Join thousands of farmers and buyers already using KISAN MITRA to grow better, sell smarter, and build trust.')}
+            {t('home.readyToTransformSubtitle', 'Join thousands of farmers and international buyers already using MkulimaTrade to grow better, sell directly, and build trust.')}
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
             <Link

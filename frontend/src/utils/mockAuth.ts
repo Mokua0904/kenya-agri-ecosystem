@@ -1,5 +1,5 @@
 /**
- * mockAuth.ts — KisanMitra Mock Authentication Layer
+ * mockAuth.ts — MkulimaTrade Mock Authentication Layer
  *
  * Simulates the backend auth API entirely in localStorage.
  * Built to be DELETED, not worked around.
@@ -30,27 +30,27 @@ function decodeFakeToken(token: string): { user_id: number; role: UserRole; phon
   }
 }
 
+// Rebranded localStorage keys for MkulimaTrade
 function getStore(): Record<string, User> {
   try {
-    return JSON.parse(localStorage.getItem('km_mock_users') || '{}');
+    return JSON.parse(localStorage.getItem('mt_mock_users') || '{}');
   } catch {
     return {};
   }
 }
 
 function saveStore(store: Record<string, User>): void {
-  localStorage.setItem('km_mock_users', JSON.stringify(store));
+  localStorage.setItem('mt_mock_users', JSON.stringify(store));
 }
 
-let _userIdCounter = parseInt(localStorage.getItem('km_uid_counter') || '1', 10);
+let _userIdCounter = parseInt(localStorage.getItem('mt_uid_counter') || '1', 10);
 function nextId(): number {
-  localStorage.setItem('km_uid_counter', String(++_userIdCounter));
+  localStorage.setItem('mt_uid_counter', String(++_userIdCounter));
   return _userIdCounter;
 }
 
 /** Simulate sending OTP — no-op in mock mode */
 export function mockSendOtp(_phone: string): void {
-  // In real mode: POST /api/auth/send-otp
   console.log(`[MockAuth] OTP sent to ${_phone} — use ${MOCK_OTP}`);
 }
 
