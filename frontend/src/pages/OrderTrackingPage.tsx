@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+
 import {
   Package, Truck, CheckCircle2, Clock, XCircle,
   MapPin, CreditCard, ChevronRight, ArrowLeft,
