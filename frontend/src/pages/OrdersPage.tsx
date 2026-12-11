@@ -191,24 +191,24 @@ function OrderCard({
 
           {/* Payment pill */}
           {order.payment && (
-            <div style={{
-              marginTop: '14px', padding: '10px 14px',
-              background: '#f0fdf4', borderRadius: '8px',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            }}>
-              <span style={{ fontSize: '12px', color: '#166534', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <CheckCircle2 size={14} /> {order.payment.payment_method || 'Payment'}
-              </span>
-              <span style={{
-                fontSize: '11px', padding: '2px 8px', borderRadius: '12px',
-                background: order.payment.status === 'SUCCESS' || order.payment.status === 'SUCCESS' ? '#dcfce7' : '#fef9c3',
-                color: order.payment.status === 'SUCCESS' || order.payment.status === 'SUCCESS' ? '#166534' : '#854d0e',
-                fontWeight: 600,
-              }}>
-                {order.payment.status}
-              </span>
-            </div>
-          )}
+  <div style={{
+    marginTop: '14px', padding: '10px 14px',
+    background: '#f0fdf4', borderRadius: '8px',
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+  }}>
+    <span style={{ fontSize: '12px', color: '#166534', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+      <CheckCircle2 size={14} /> {order.payment.payment_method || 'Payment'}
+    </span>
+    <span style={{
+      fontSize: '11px', padding: '2px 8px', borderRadius: '12px',
+      background: order.payment.status === 'SUCCESS' ? '#dcfce7' : '#fef9c3',
+      color: order.payment.status === 'SUCCESS' ? '#166534' : '#854d0e',
+      fontWeight: 600,
+    }}>
+      {order.payment.status} 
+    </span>
+  </div>
+)}
 
           {/* Actions */}
           <div style={{ marginTop: '14px', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>

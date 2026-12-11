@@ -1,13 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import {
-  Sprout, Bug, TrendingUp, Shield, ChevronRight,
-  Leaf, BarChart3, Users,
-  ArrowRight, CheckCircle2, Globe,
- 
-  FileCheck, Target, Truck, BookOpen, Microscope, Building2
+  Sprout, Bug, TrendingUp, Shield, ChevronRight, Leaf, BarChart3, Users, ArrowRight, CheckCircle2, globe,
+  Mic, Play, ChevronDown, Wheat, Lock, FileCheck, Target, Truck, BookOpen, Microscope, Building2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
 
 // Replaced with generic farm images (you can swap these with Kenyan farm photos later)
 

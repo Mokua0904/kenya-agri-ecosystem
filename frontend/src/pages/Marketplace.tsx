@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-
-  ChevronDown, Leaf, Package, Globe,
-  TrendingUp, ArrowRight, Loader2, ChevronLeft, ChevronRight,
-  RotateCcw
+  Search, Filter, MapPin, Star, Users, ChevronDown, Leaf, Package, Globe,
+  TrendingUp, ArrowRight, Loader2, ChevronLeft, ChevronRight, RotateCcw 
 } from 'lucide-react';
+
+
 
 
 export default function Marketplace() {

@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import ReviewSection from '../components/ReviewSection';
+import  ReviewSection from '../components/ReviewSection';
 import {
+  star, MapPin, CheckCircle2, Users, Leaf, Globe,
+  Shield, CreditCard, Truck, ArrowLeft,MessageSquare, Calendar, Package, TrendingUp, 
+  ChevronRight, Loader2, ShoppingCart, Plus, Minus, FileCheck 
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+
 
 export default function ListingDetail() {
   const { id } = useParams<{ id: string }>();

@@ -226,7 +226,6 @@ export const productsApi = {
 // ── Orders ─────────────────────────────────────────────────────────
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
-
 export interface OrderItem {
     product_id: number;
     quantity: string;
