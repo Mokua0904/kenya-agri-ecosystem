@@ -1,4 +1,4 @@
-const BASE_URL = 'https://kenya-agri-ecosystem.onrender.com';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://kenya-agri-ecosystem.onrender.com';
 
 // ── Helpers ────────────────────────────────────────────────────────
 async function handleResponse<T>(res: Response): Promise<T> {

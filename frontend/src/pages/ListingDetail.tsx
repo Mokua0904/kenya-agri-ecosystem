@@ -34,7 +34,7 @@ export default function ListingDetail() {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`http://localhost:8000/api/v1/products/${id}`);
+        const response = await fetch(`https://kenya-agri-ecosystem.onrender.com/api/v1/products/${id}`);
         if (!response.ok) throw new Error('Product not found');
         const data = await response.json();
         setProduct(data);
@@ -64,7 +64,7 @@ export default function ListingDetail() {
   const getImageUrl = (p: any) => {
     if (p.image_url) {
       if (p.image_url.startsWith('http')) return p.image_url;
-      return `http://localhost:8000${p.image_url}`;
+      return `https://kenya-agri-ecosystem.onrender.com${p.image_url}`;
     }
     const name = p.name.toLowerCase();
     if (name.includes('maize') || name.includes('corn')) return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=1200&q=80';

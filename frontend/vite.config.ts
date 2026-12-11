@@ -68,7 +68,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://localhost:8000",
+        target: "https://kenya-agri-ecosystem.onrender.com",
         changeOrigin: true,
       },
     },

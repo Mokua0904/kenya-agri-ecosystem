@@ -36,7 +36,7 @@ export default function Marketplace() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch('http://localhost:8000/api/v1/products/categories');
+        const response = await fetch('https://kenya-agri-ecosystem.onrender.com/api/v1/products/categories');
         if (response.ok) {
           const data = await response.json();
           setCategories(data);
@@ -82,7 +82,7 @@ export default function Marketplace() {
         if (exportOnly) params.append('export_ready', 'true');
         if (minScore > 0) params.append('min_rating', minScore.toString());
 
-        const response = await fetch(`http://localhost:8000/api/v1/products/?${params.toString()}`);
+        const response = await fetch(`https://kenya-agri-ecosystem.onrender.com/api/v1/products/?${params.toString()}`);
         if (!response.ok) throw new Error('Failed to fetch products');
         
         const data = await response.json();
@@ -106,7 +106,7 @@ export default function Marketplace() {
   const getImageUrl = (product: any) => {
     if (product.image_url) {
       if (product.image_url.startsWith('http')) return product.image_url;
-      return `http://localhost:8000${product.image_url}`;
+      return `https://kenya-agri-ecosystem.onrender.com${product.image_url}`;
     }
     const name = product.name.toLowerCase();
     if (name.includes('maize') || name.includes('corn')) return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=600&q=80';

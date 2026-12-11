@@ -1210,7 +1210,7 @@ export default function FarmerDashboard() {
                     <div key={p.product_id} className="bg-white rounded-2xl border border-border shadow-xs overflow-hidden flex flex-col">
                       <div className="h-32 bg-offwhite relative overflow-hidden">
                         {p.image_url ? (
-                          <img src={p.image_url.startsWith('http') ? p.image_url : `http://localhost:8000${p.image_url}`} alt={p.name} className="w-full h-full object-cover" />
+                          <img src={p.image_url.startsWith('http') ? p.image_url : `https://kenya-agri-ecosystem.onrender.com${p.image_url}`} alt={p.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-muted"><Package className="w-8 h-8" /></div>
                         )}
@@ -1324,7 +1324,7 @@ export default function FarmerDashboard() {
               <div>
                 <label className="block text-xs font-semibold text-muted mb-1.5 uppercase">Product Image</label>
                 <div className="flex items-center gap-4">
-                  {prodImageUrl && <img src={prodImageUrl.startsWith('http') ? prodImageUrl : `http://localhost:8000${prodImageUrl}`} alt="Preview" className="w-16 h-16 rounded-lg object-cover border border-border" />}
+                  {prodImageUrl && <img src={prodImageUrl.startsWith('http') ? prodImageUrl : `https://kenya-agri-ecosystem.onrender.com${prodImageUrl}`} alt="Preview" className="w-16 h-16 rounded-lg object-cover border border-border" />}
                   <label className="cursor-pointer px-4 py-2.5 bg-white border border-border rounded-xl text-sm font-semibold hover:bg-offwhite transition-colors flex items-center gap-2">
                     {uploadingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
                     {uploadingImage ? 'Uploading...' : 'Upload Photo'}

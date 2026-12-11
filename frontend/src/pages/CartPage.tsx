@@ -25,7 +25,7 @@ export default function CartPage() {
       if (product.image_url.startsWith('data:') || product.image_url.startsWith('http')) {
         return product.image_url;
       }
-      return `http://localhost:8000${product.image_url}`;
+      return `https://kenya-agri-ecosystem.onrender.com${product.image_url}`;
     }
     const name = product.name.toLowerCase();
     if (name.includes('maize') || name.includes('corn')) return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=400&q=80';

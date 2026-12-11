@@ -640,7 +640,7 @@ export default function SellerDashboard() {
                       <div className="h-44 bg-light relative overflow-hidden flex items-center justify-center">
                         {prod.image_url ? (
                           <img
-                            src={prod.image_url.startsWith('http') ? prod.image_url : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${prod.image_url}`}
+                            src={prod.image_url.startsWith('http') ? prod.image_url : `${import.meta.env.VITE_API_URL || 'https://kenya-agri-ecosystem.onrender.com'}${prod.image_url}`}
                             alt={prod.name}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
@@ -1060,7 +1060,7 @@ export default function SellerDashboard() {
                 {prodImageUrl ? (
                   <div className="relative rounded-xl overflow-hidden border border-border h-48 bg-offwhite flex items-center justify-center group/img">
                     <img
-                      src={prodImageUrl.startsWith('http') ? prodImageUrl : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${prodImageUrl}`}
+                      src={prodImageUrl.startsWith('http') ? prodImageUrl : `${import.meta.env.VITE_API_URL || 'https://kenya-agri-ecosystem.onrender.com'}${prodImageUrl}`}
                       alt="Product Preview"
                       className="w-full h-full object-cover"
                     />

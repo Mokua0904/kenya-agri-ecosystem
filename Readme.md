@@ -95,8 +95,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
->  API is live at **`http://localhost:8000`**
->  Interactive docs at **`http://localhost:8000/docs`**
+>  API is live at **`https://kenya-agri-ecosystem.onrender.com`**
+>  Interactive docs at **`https://kenya-agri-ecosystem.onrender.com/docs`**
 
 >  **Note on TensorFlow:** TF is required only for the Leaf Scan (Crop Doctor) ML inference. If TF fails to install, all other features work normally — the `/api/predict` endpoint will return `503` instead.
 
@@ -113,7 +113,7 @@ Create a `.env` file inside the `frontend/` folder:
 
 ```env
 VITE_GEMINI_API_KEY=your_gemini_api_key_here
-VITE_API_URL=http://localhost:8000
+VITE_API_URL=https://kenya-agri-ecosystem.onrender.com
 ```
 
 Then run the dev server:
