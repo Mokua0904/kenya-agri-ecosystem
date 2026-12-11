@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import {
-  Sprout, Bug, TrendingUp, Shield, ChevronRight, Leaf, BarChart3, Users, ArrowRight, CheckCircle2, globe,
+  Sprout, Bug, TrendingUp, Shield, ChevronRight,
+  Leaf, BarChart3, Users, ArrowRight, CheckCircle2, Globe,
   Mic, Play, ChevronDown, Wheat, Lock, FileCheck, Target, Truck, BookOpen, Microscope, Building2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

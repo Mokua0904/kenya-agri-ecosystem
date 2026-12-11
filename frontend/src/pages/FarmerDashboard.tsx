@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import {
-  Leaf, Bug, TrendingUp, Bell, Sun, Plums, MapPin, ChevronRight, BarChart3, ShoppingCart, Credit,
-  Mic, Settings, User, Upload, BookOPen, Camera, Sparkles, Search, ExternalLink, AlertCircle, CheckCircle2,
-   X, Trash2, Loader2, Package, UploadCloud, Globe
+  Leaf, Bug, TrendingUp, Bell, Sun, Plus, MapPin, ChevronRight, BarChart3,
+  ShoppingCart, CreditCard, Mic, Settings, User, Upload, BookOpen, Camera, Sparkles,
+  Search, ExternalLink, AlertCircle, CheckCircle2, X, Trash2, Loader2, Package, 
+  UploadCloud, Globe
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getSoilAnalysis, getDiseaseAnalysis, getWeatherTasks, WeatherTaskDay, getSchemeEligibilityAnalysis}
-from '../utils/gemini';
-import { schemasApi, Scheme, productsApi, ordersApi, Apiproduct, Apiorder } from '../utils/api';
+import { getSoilAnalysis, getDiseaseAnalysis, getWeatherTasks, WeatherTaskDay, getSchemeEligibilityAnalysis } from '../utils/gemini';
+import { schemesApi, Scheme, productsApi, ordersApi, ApiProduct, ApiOrder } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 
 type Tab = 'overview' | 'soil' | 'pest' | 'disease' | 'schemes' | 'market' | 'transactions' | 'profile';
